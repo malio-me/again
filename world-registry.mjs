@@ -1,3 +1,4 @@
+import {registerGoods} from './goods.mjs';
 // GM authors world definitions; only the shared resolver commits consequential actions.
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
@@ -24,8 +25,8 @@ export function validateRegistry(s){
 }
 // Additive, atomic registration. Existing mechanical values are never patched here.
 export function applyRegistration(s,inputs){
- if(!only(inputs,['entities','facts','actors','targets','professions','accounts'])||!json(inputs))throw Error('invalid registration');
- const maps=['entities','facts','actors','targets','professions'];
+ if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks'])||!json(inputs))throw Error('invalid registration');
+ const maps=['entities','facts','actors','targets','professions','items','recipes','stocks'];
  let count=0;
  for(const k of maps)if(own(inputs,k)){if(!rec(inputs[k]))throw Error('invalid registration map');count+=Object.keys(inputs[k]).length;}
  if(own(inputs,'accounts')){if(!list(inputs.accounts,id))throw Error('invalid accounts');count+=inputs.accounts.length;}
@@ -42,6 +43,7 @@ export function applyRegistration(s,inputs){
  });
  add(s.targets,inputs.targets,v=>{if(!rec(v)||v.progress!==0||v.context&&v.context.uses!==1||v.healthCare?.patient!==undefined&&!own(s.actors,v.healthCare.patient))throw Error('invalid new target');return copy(v);});
  for(const k of inputs.accounts??[]){if(own(s.economy.balances,k)||!own(s.actors,k)&&!own(s.world.entities,k))throw Error('invalid new account');s.economy.balances[k]=0;}
+ registerGoods(s,inputs);
  return {registered:Object.fromEntries(maps.map(k=>[k,Object.keys(inputs[k]??{})])),accounts:[...(inputs.accounts??[])]};
 }
 // Narratively established observations only; not an alternative to resolving uncertainty.
@@ -51,7 +53,7 @@ export function applyReveal(s,inputs){
  if(!learned.length)throw Error('already known');a.knowledge.push(...learned);return {actorId:inputs.actorId,learned};
 }
 export function registryView(s,principal,actorId){
- if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy});
+ if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods});
  if(!id(actorId)||!own(s.actors,actorId)||s.actors[actorId].controller!==principal)throw Error('unauthorized');
  const facts=s.actors[actorId].knowledge.filter(k=>own(s.world?.facts,k)).map(k=>({id:k,...s.world.facts[k]}));
  return structuredClone({revision:s.revision,time:s.time,facts});
@@ -59,7 +61,7 @@ export function registryView(s,principal,actorId){
 // Context-specific attempts use the original hybrid d20 owner, not a generic power law.
 export function validateContext(s,t){
  const c=t.context;
- if(!only(c,['actorId','description','dc','cost','seconds','uses','requiresKnowledge','minimumAttribute','successFacts'])||!id(c.actorId)||!own(s.actors,c.actorId)||!text(c.description)||!uint(c.dc)||!c.dc||!uint(c.cost)||!uint(c.seconds)||!c.seconds||![0,1].includes(c.uses)||!list(c.requiresKnowledge,factId)||!list(c.successFacts,factId)||[...c.requiresKnowledge,...c.successFacts].some(k=>!own(s.world.facts,k))||c.minimumAttribute!==undefined&&!uint(c.minimumAttribute)||['profession','travel','social','healthCare','nativePractice','nativeChallenge','opportunity'].some(k=>own(t,k)))throw Error('invalid contextual attempt');
+ if(!only(c,['actorId','description','dc','cost','seconds','uses','requiresKnowledge','minimumAttribute','successFacts'])||!id(c.actorId)||!own(s.actors,c.actorId)||!text(c.description)||!uint(c.dc)||!c.dc||!uint(c.cost)||!uint(c.seconds)||!c.seconds||![0,1].includes(c.uses)||!list(c.requiresKnowledge,factId)||!list(c.successFacts,factId)||[...c.requiresKnowledge,...c.successFacts].some(k=>!own(s.world.facts,k))||c.minimumAttribute!==undefined&&!uint(c.minimumAttribute)||['profession','travel','social','healthCare','nativePractice','nativeChallenge','opportunity','goods'].some(k=>own(t,k)))throw Error('invalid contextual attempt');
 }
 export function prepareContext(a,t,q){
  const c=t.context;if(!c||c.actorId!==q.actorId)return {reason:'unsupported'};
