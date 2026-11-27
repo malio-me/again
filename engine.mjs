@@ -1,4 +1,4 @@
-import {validateProfessions,prepareProfession,applyProfession,careerView} from './professions.mjs';
+import {validateProfessions,prepareProfession,applyProfession,careerView,validateCredential} from './professions.mjs';
 import {validateWorldTarget,targetLocation,opportunityIntent,opportunityAvailable,prepareTravel,routeToward,achieved,due,routineFits} from './world-routines.mjs';
 import {validateAgency,validateSocial,rankedGoals,finishGoal,prepareInteraction,applyInteraction} from './npc-agency.mjs';
 import {validatePhysical,validateCare,preparePhysical,applyPhysical,prepareCare,applyCare} from './physical-health.mjs';
@@ -20,6 +20,7 @@ export function validate(s) {
  for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
  for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);if(Object.hasOwn(t,"physical"))validatePhysical(t);if(Object.hasOwn(t,"healthCare"))validateCare(t);validateWorldTarget(t);}
  validateProfessions(s);
+ for(const t of Object.values(s.targets))if(t.healthCare&&Object.hasOwn(t.healthCare,'credential')){if(t.healthCare.kind!=='treat')throw Error('invalid credential requirement');validateCredential(s,t.healthCare.credential);}
  for(const [id,a] of Object.entries(s.actors))if(Object.hasOwn(a,"agency"))validateAgency(s,id);
  for(const t of Object.values(s.targets))if(Object.hasOwn(t,"social"))validateSocial(s,t);
  for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');

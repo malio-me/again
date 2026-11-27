@@ -1,3 +1,4 @@
+import {hasCredential} from './professions.mjs';
 import {hasCareConsent,completeCare} from './npc-agency.mjs';
 // Trusted scenario definitions supply consequences; players cannot choose damage or recovery.
 const uint=x=>Number.isSafeInteger(x)&&x>=0;
@@ -47,6 +48,7 @@ export function prepareCare(s,a,t,q,principal){
  if(patientId!==q.actorId&&(patient.agency?!hasCareConsent(s,patientId,q.actorId,q.targetId):patient.controller!==principal))return {reason:patient.agency?'patient-consent-required':'patient-unauthorized'};
  if(patient.location!==a.location)return {reason:'access'};
  if(!a.living||!patient.living||blocked(a.living,c.requires))return {reason:'physical-capability'};
+ if(c.credential&&!hasCredential(a,c.credential))return {reason:'professional-capability'};
  if(!c.uses)return {reason:'supplies'};
  const h=patient.living.health;
  if(c.injuryId&&!h.injuries.some(i=>i.id===c.injuryId))return {reason:'injury-absent'};

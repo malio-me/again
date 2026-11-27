@@ -1,3 +1,4 @@
+import {hasCredential} from './professions.mjs';
 import {validateRoutine,opportunityGoals,achieved,advanceRoutine} from './world-routines.mjs';
 // Private NPC state. Trusted campaign setup defines motives, goals and boundaries.
 // Scoring and thresholds are provisional; they are not setting-wide personality laws.
@@ -60,6 +61,7 @@ export function completeCare(s,patientId,actorId,targetId){
 export function prepareInteraction(s,a,t,q){
  const consent=q.intent==='request-care',p=consent?t.healthCare:t.social;
  if(!p||consent&&(p.kind!=='treat'||!p.consentWindow))return {reason:'unsupported'};
+ if(consent&&p.credential&&!hasCredential(a,p.credential))return {reason:'professional-capability'};
  const npcId=consent?p.patient:p.npc,npc=s.actors[npcId];
  if(!npc?.agency||npcId===q.actorId)return {reason:'unsupported'};
  if(npc.location!==a.location)return {reason:'access'};

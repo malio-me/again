@@ -35,3 +35,9 @@ Trusted `travel` targets define directed routes with time, resource, knowledge a
 Optional routine intervals and per-goal cooldowns use the shared clock. The trusted `nextNpcTurn` query (gateway `next-npc`, bridge `schedule`) proposes the earliest due feasible owned NPC request, without mutating state or advancing time. The caller submits that revision-bound request through the normal transaction. This is a sequential scheduling foundation, not an always-running or concurrent world simulation. Routes are evaluated leg by leg; total journey affordability and future conditions are not guaranteed. Existing campaigns need no migration. Fixed fixture values are provisional.
 
 Local suite: 90 passing tests (14 new world routine and gateway tests). Fixed a pre-existing intermittent `flock` contention error by reserving a distinct exit code for lock conflicts.
+
+## Professions and paid work
+
+Optional economy records define profession-specific CP levels and titles, skill and qualification vocabularies, and finite actor/employer balances. Apprenticeship, qualification and work targets require demonstrated skills, CP, credentials and optionally reputation; successful work pays from employer funds, while an attempted examination can charge a fee even on failure. NPCs may independently pursue known professional opportunities. Qualified medical procedures can require a named professional credential, including before NPC consent is requested. All consequences share the existing action transaction, time and resource ownership. No migration or new universal rank ladder. Actual occupation catalogues, employers, contracts, production and prices remain future work; fixture calibrations are provisional.
+
+Local suite: 103 passing tests (13 new profession tests).
