@@ -1,5 +1,5 @@
 import {decode,digest} from './cloud-adapter.mjs';
-import {resolve} from './engine.mjs';
+import {resolve,nextNpcTurn} from './engine.mjs';
 // Stateless transport boundary. Only the trusted orchestrator supplies snapshots.
 export function prepare(snapshot,q,principal){
  if(typeof snapshot.revision!=='string'||!snapshot.revision)throw Error('missing provider revision');
@@ -15,3 +15,6 @@ export function reconcile(snapshot,q,principal){
  if(out.state!==s||out.result.status!=='committed')throw Error('commit unconfirmed');
  return out.result;
 }
+
+// Read-only scheduling query; callers submit the returned request via prepare.
+export function schedule(snapshot,campaignId,principal){return nextNpcTurn(decode(snapshot.text,campaignId),principal);}

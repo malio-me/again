@@ -1,3 +1,4 @@
+import {validateWorldTarget,targetLocation,opportunityIntent,opportunityAvailable,prepareTravel,routeToward,achieved,due,routineFits} from './world-routines.mjs';
 import {validateAgency,validateSocial,rankedGoals,finishGoal,prepareInteraction,applyInteraction} from './npc-agency.mjs';
 import {validatePhysical,validateCare,preparePhysical,applyPhysical,prepareCare,applyCare} from './physical-health.mjs';
 import {validateChallenge,prepareChallenge,applyChallenge} from './development-challenge.mjs';
@@ -16,7 +17,7 @@ export function validate(s) {
  for(const [id,a] of Object.entries(s.actors)) if(!record(a)||!validId(id)||!validId(a.controller)||!validId(a.location)||!uint(a.mana)||!uint(a.attribute)||!uint(a.proficiency)||!Array.isArray(a.knowledge)||!a.knowledge.every(x=>typeof x==='string')) throw Error('invalid actor');
  for(const a of Object.values(s.actors)) if(Object.hasOwn(a,"living")){validateLiving(a.living);if(a.living.evidence?.some(e=>e.revision>s.revision))throw Error('future developmental evidence');}
  for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
- for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);if(Object.hasOwn(t,"physical"))validatePhysical(t);if(Object.hasOwn(t,"healthCare"))validateCare(t);}
+ for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);if(Object.hasOwn(t,"physical"))validatePhysical(t);if(Object.hasOwn(t,"healthCare"))validateCare(t);validateWorldTarget(t);}
  for(const [id,a] of Object.entries(s.actors))if(Object.hasOwn(a,"agency"))validateAgency(s,id);
  for(const t of Object.values(s.targets))if(Object.hasOwn(t,"social"))validateSocial(s,t);
  for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
@@ -38,19 +39,18 @@ export function resolve(s,q,principal) {
  if(old) return old.fingerprint===fingerprint?{state:s,result:old.result}:reject('conflict');
  if(q.expectedRevision!==s.revision) return reject('revision');
  const npc=s.actors[q.actorId].agency;
- let goal,planned;
+ let goal,planned,traveling=false;
  if(q.intent==='npc-turn'){
   if(!npc||q.targetId!==q.actorId)return reject('unsupported');
-  for(const g of rankedGoals(s,q.actorId)){
-   const selected={...q,intent:g.intent,targetId:g.targetId},candidate=planAction(s,selected,principal);
-   if(!candidate.reason){goal=g;planned=candidate;q=selected;break;}
-  }
-  if(!goal)return reject('no-feasible-goal');
+  if(!due(s.actors[q.actorId],s.time))return reject('routine-not-due');
+  const selected=selectNpc(s,q,principal);
+  if(!selected)return reject('no-feasible-goal');
+  ({goal,planned,traveling,q}=selected);
  }else{
   if(npc)return reject('npc-autonomous');
   planned=planAction(s,q,principal);if(planned.reason)return reject(planned.reason);
  }
- const {a,t,action,care,physical,native,social,challengeIntent,careIntent,socialIntent,modifier,certain}=planned;
+ const {a,t,action,care,physical,native,social,travel,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain}=planned;
  const n=structuredClone(s);
  let roll=null,total=null;
  if(!certain){
@@ -60,46 +60,89 @@ export function resolve(s,q,principal) {
  }
  const success=certain||total>=action.dc;
  n.actors[q.actorId].mana-=action.cost; n.time+=action.seconds; n.revision++;
- if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!socialIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
+ if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],physical,success):null;
  const interaction=social?applyInteraction(n,q,social):null;
- const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
- if(goal)finishGoal(n,q.actorId,goal.id,q.targetId,q.intent,result);
+ const movement=travel?{from:a.location,to:travel.to}:null;
+ if(movement)n.actors[q.actorId].location=movement.to;
+ const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
+ if(t.opportunity&&q.intent===t.opportunity.intent&&achieved(result))n.targets[q.targetId].opportunity.uses--;
+ if(goal)finishGoal(n,q.actorId,goal,q.targetId,q.intent,result,traveling);
  n.history[q.requestId]={fingerprint,result};
  return {state:n,result};
 }
 // A pure feasibility planner shared by player actions and independent NPC selection.
 function planAction(s,q,principal){
  const fail=reason=>({reason});
- const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent),socialIntent=['interact','request-care'].includes(q.intent);
- if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent)) return fail('unsupported');
+ const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent),socialIntent=['interact','request-care'].includes(q.intent),moveIntent=q.intent==='move';
+ if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent)) return fail('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId];
- if(a.location!==t.location) return fail('access');
+ if(a.location!==targetLocation(s,t)) return fail('access');
  if(a.living?.health.hp===0)return fail('incapacitated');
+ if(t.travel&&!moveIntent||moveIntent&&!t.travel)return fail('unsupported');
+ if(t.opportunity&&(!opportunityAvailable(s,a,t)||!opportunityIntent(t,q.intent)))return fail('opportunity-unavailable');
+ const travel=moveIntent?prepareTravel(a,t):null;
+ if(travel?.reason)return fail(travel.reason);
  if(!socialIntent&&t.social||!careIntent&&!socialIntent&&(t.healthCare||!challengeIntent&&t.nativeChallenge&&!t.nativePractice))return fail('unsupported');
  const care=careIntent?prepareCare(s,a,t,q,principal):null;
  if(care?.reason)return fail(care.reason);
  const social=socialIntent?prepareInteraction(s,a,t,q):null;
  if(social?.reason)return fail(social.reason);
- const physical=careIntent||socialIntent?null:preparePhysical(a,t,s.revision,q.targetId);
+ const physical=careIntent||socialIntent||moveIntent?null:preparePhysical(a,t,s.revision,q.targetId);
  if(physical?.reason)return fail(physical.reason);
- const native=careIntent||socialIntent?null:challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
+ const native=careIntent||socialIntent||moveIntent?null:challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
  if(native?.reason)return fail(native.reason);
- const action=socialIntent?social.action:careIntent?care.action:challengeIntent?native.action:actions[q.intent];
+ const action=moveIntent?travel.action:socialIntent?social.action:careIntent?care.action:challengeIntent?native.action:actions[q.intent];
  if(a.mana<action.cost) return fail('resource');
+ if(t.opportunity&&action.seconds>t.opportunity.closesAt-s.time)return fail('opportunity-unavailable');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return fail("overflow");
  const modifier=Math.floor((a.attribute-10)/2)+a.proficiency;
  if(challengeIntent&&modifier+20<action.dc)return fail('capability');
- const certain=socialIntent||careIntent||challengeIntent&&modifier+1>=action.dc;
- return {a,t,action,care,physical,native,social,challengeIntent,careIntent,socialIntent,modifier,certain};
+ const certain=moveIntent||socialIntent||careIntent||challengeIntent&&modifier+1>=action.dc;
+ return {a,t,action,care,physical,native,social,travel,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
+}
+// Shared selection for explicit turns and the trusted scheduling query.
+function selectNpc(s,q,principal){
+ const a=s.actors[q.actorId];
+ for(const goal of rankedGoals(s,q.actorId)){
+  const t=s.targets[goal.targetId],destination=targetLocation(s,t);
+  if(t.opportunity&&(!opportunityAvailable(s,a,t)||!opportunityIntent(t,goal.intent)))continue;
+  const remote=destination!==a.location;
+  const hypothetical=remote?{...s,actors:{...s.actors,[q.actorId]:{...a,location:destination}}}:s;
+  let intent=goal.intent,selected={...q,intent,targetId:goal.targetId},planned=planAction(hypothetical,selected,principal);
+  if(intent==='treat'&&planned.reason==='patient-consent-required'){
+   intent='request-care';selected={...selected,intent};planned=planAction(hypothetical,selected,principal);
+  }
+  if(planned.reason)continue;
+  if(!remote){const traveling=intent!==goal.intent;if(routineFits(a,goal,s.time+planned.action.seconds,traveling))return {goal,planned,traveling,q:selected};continue;}
+  for(const targetId of routeToward(s,a,destination)){
+   const step={...q,intent:'move',targetId},leg=planAction(s,step,principal);
+   if(!leg.reason&&routineFits(a,goal,s.time+leg.action.seconds,true)&&a.mana-leg.action.cost>=planned.action.cost&&(!t.opportunity||leg.action.seconds+planned.action.seconds<=t.opportunity.closesAt-s.time))return {goal,planned:leg,traveling:true,q:step};
+  }
+ }
+ return null;
+}
+// Scheduler only proposes a revision-bound request for an owned, due NPC.
+// No clock jump, mutation, hidden RNG use or authority over player actors.
+export function nextNpcTurn(s,principal){
+ validate(s);
+ const ids=Object.keys(s.actors).filter(id=>authorized(s,principal,id)&&s.actors[id].agency?.routine&&due(s.actors[id],s.time)).sort((a,b)=>s.actors[a].agency.routine.nextAt-s.actors[b].agency.routine.nextAt||(a<b?-1:a>b?1:0));
+ for(const actorId of ids){
+  let requestId=`routine-${s.revision}`,i=0;
+  while(Object.hasOwn(s.history,requestId))requestId=`routine-${s.revision}-${++i}`;
+  const q={requestId,campaignId:s.campaignId,expectedRevision:s.revision,actorId,intent:'npc-turn',targetId:actorId,rulesVersion:s.rulesVersion};
+  if(selectNpc(s,q,principal))return q;
+ }
+ return null;
 }
 // Linux local-filesystem lock: kernel releases it when the worker exits.
 export function transact(path,q,principal) {
  const worker=new URL('./transaction-worker.mjs',import.meta.url);
- const r=spawnSync('flock',['-n',path+'.guard',process.execPath,worker.pathname,path],{input:JSON.stringify({q,principal}),encoding:'utf8'});
+ const r=spawnSync('flock',['-n','-E','75',path+'.guard',process.execPath,worker.pathname,path],{input:JSON.stringify({q,principal}),encoding:'utf8'});
+ if(r.status===75)throw Object.assign(Error('transaction busy'),{code:'EEXIST'});
  if(r.error) throw r.error;
- if(r.status!==0) throw Object.assign(Error(r.stderr||'transaction busy or interrupted'),{code:r.status===1?'EEXIST':'TRANSACTION_FAILED'});
+ if(r.status!==0) throw Object.assign(Error(r.stderr||'transaction interrupted'),{code:'TRANSACTION_FAILED'});
  return JSON.parse(r.stdout);
 }
 export function lockedTransaction(path,q,principal,checkpoint=()=>{}) {
@@ -124,5 +167,5 @@ export function view(s,actorId,principal) {
  validate(s);
  if(!authorized(s,principal,actorId)) throw Error('unauthorized');
  const a=s.actors[actorId];
- return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living)}:{})};
+ return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living),location:a.location}:{})};
 }

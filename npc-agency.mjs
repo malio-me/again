@@ -1,3 +1,4 @@
+import {validateRoutine,opportunityGoals,achieved,advanceRoutine} from './world-routines.mjs';
 // Private NPC state. Trusted campaign setup defines motives, goals and boundaries.
 // Scoring and thresholds are provisional; they are not setting-wide personality laws.
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -9,13 +10,14 @@ const unique=xs=>Array.isArray(xs)&&xs.every(label)&&new Set(xs).size===xs.lengt
 const traits=['ambition','diligence','caution','compassion','sociability'];
 const dimensions=['trust','respect','affection','fear','resentment','loyalty','dependence','compatibility'];
 const motives=['growth','survival','duty','aid','social'];
-const intents=['practice','demonstrate','awaken','rest','treat','interact','request-care'];
+const intents=['practice','demonstrate','awaken','rest','treat','interact','request-care','move'];
 const pair=(actorId,targetId)=>JSON.stringify([actorId,targetId]);
 export function validateAgency(s,actorId){
  const a=s.actors[actorId],n=a.agency;
  if(!a.living||!rec(n)||!rec(n.personality)||!traits.every(k=>bounded(n.personality[k],0,100))||!rec(n.relationships)||!Array.isArray(n.goals)||!Array.isArray(n.memory)||!Array.isArray(n.consents)||!unique(n.shareable)||!['never','trusted','open'].includes(n.carePolicy))throw Error('invalid NPC agency');
  if(Object.values(s.actors).some(b=>b.controller===a.controller&&!Object.hasOwn(b,'agency')))throw Error('NPC controller shared with non-NPC');
  for(const [other,r] of Object.entries(n.relationships))if(!id(other)||other===actorId||!Object.hasOwn(s.actors,other)||!rec(r)||!dimensions.every(k=>bounded(r[k],-100,100)))throw Error('invalid NPC relationship');
+ validateRoutine(n);
  const goals=new Set();
  for(const g of n.goals){if(!rec(g)||!id(g.id)||goals.has(g.id)||!intents.includes(g.intent)||!id(g.targetId)||!Object.hasOwn(s.targets,g.targetId)||!motives.includes(g.motive)||!bounded(g.priority,0,100)||typeof g.repeat!=='boolean'||typeof g.done!=='boolean'||g.repeat&&g.done||g.requiresKnowledge!==undefined&&!label(g.requiresKnowledge))throw Error('invalid NPC goal');goals.add(g.id);}
  for(const e of n.memory)if(!rec(e)||!uint(e.revision)||e.revision===0||e.revision>s.revision||!uint(e.time)||e.time>s.time||!id(e.actorId)||!Object.hasOwn(s.actors,e.actorId)||!id(e.targetId)||!intents.includes(e.intent)||!label(e.outcome))throw Error('invalid NPC memory');
@@ -32,12 +34,12 @@ function remember(s,n,actorId,targetId,intent,outcome){n.memory.push({revision:s
 export function rankedGoals(s,actorId){
  const a=s.actors[actorId],n=a.agency,p=n.personality,h=a.living.health;
  const score={growth:p.ambition+p.diligence,survival:p.caution+Math.floor(100*(h.maxHp-h.hp)/h.maxHp),duty:p.diligence,aid:p.compassion,social:p.sociability};
- return n.goals.filter(g=>!g.done&&(!g.requiresKnowledge||a.knowledge.includes(g.requiresKnowledge))).map(g=>({g,score:g.priority+score[g.motive]})).sort((a,b)=>b.score-a.score||(a.g.id<b.g.id?-1:a.g.id>b.g.id?1:0)).map(x=>x.g);
+ return [...n.goals.filter(g=>!g.done&&(g.nextAt??0)<=s.time&&(!g.requiresKnowledge||a.knowledge.includes(g.requiresKnowledge))),...opportunityGoals(s,a)].map(g=>({g,score:g.priority+score[g.motive]})).sort((a,b)=>b.score-a.score||(a.g.id<b.g.id?-1:a.g.id>b.g.id?1:0)).map(x=>x.g);
 }
-export function finishGoal(s,actorId,goalId,targetId,intent,result){
- const n=s.actors[actorId].agency,g=n.goals.find(g=>g.id===goalId);
- const achieved=result.success&&(!result.social||['welcomed','shared','accepted'].includes(result.social.outcome));
- if(achieved&&!g.repeat)g.done=true;
+export function finishGoal(s,actorId,goal,targetId,intent,result,traveling=false){
+ const a=s.actors[actorId],n=a.agency,g=goal.source==='opportunity'?goal:n.goals.find(g=>g.id===goal.id);
+ if(!traveling&&achieved(result)&&!g.repeat)g.done=true;
+ advanceRoutine(a,g,s.time,traveling);
  remember(s,n,actorId,targetId,intent,result.social?.outcome??(result.success?'success':'failure'));
 }
 function willingCare(patient,actorId){
