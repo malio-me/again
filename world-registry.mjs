@@ -1,3 +1,4 @@
+import {registerImmersion,calendarDate} from './immersion.mjs';
 import {registerBackgrounds} from './character-history.mjs';
 import {registerDivinities} from './divine-identity.mjs';
 import {registerLifecycles,deceased} from './lifecycle.mjs';
@@ -30,8 +31,8 @@ export function validateRegistry(s){
 }
 // Additive, atomic registration. Existing mechanical values are never patched here.
 export function applyRegistration(s,inputs){
- if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds'])||!json(inputs))throw Error('invalid registration');
- const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds'];
+ if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas'])||!json(inputs))throw Error('invalid registration');
+ const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas'];
  let count=0;
  for(const k of maps)if(own(inputs,k)){if(!rec(inputs[k]))throw Error('invalid registration map');count+=Object.keys(inputs[k]).length;}
  if(own(inputs,'accounts')){if(!list(inputs.accounts,id))throw Error('invalid accounts');count+=inputs.accounts.length;}
@@ -48,7 +49,7 @@ export function applyRegistration(s,inputs){
  });
  add(s.targets,inputs.targets,v=>{if(!rec(v)||v.progress!==0||v.context&&v.context.uses!==1||v.healthCare?.patient!==undefined&&!own(s.actors,v.healthCare.patient))throw Error('invalid new target');return copy(v);});
  for(const k of inputs.accounts??[]){if(own(s.economy.balances,k)||!own(s.actors,k)&&!own(s.world.entities,k))throw Error('invalid new account');s.economy.balances[k]=0;}
- registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);registerLifecycles(s,inputs);registerDivinities(s,inputs);registerBackgrounds(s,inputs);
+ registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);registerLifecycles(s,inputs);registerDivinities(s,inputs);registerBackgrounds(s,inputs);registerImmersion(s,inputs);
  return {registered:Object.fromEntries(maps.map(k=>[k,Object.keys(inputs[k]??{})])),accounts:[...(inputs.accounts??[])]};
 }
 // Narratively established observations only; not an alternative to resolving uncertainty.
@@ -58,10 +59,10 @@ export function applyReveal(s,inputs){
  if(!learned.length)throw Error('already known');a.knowledge.push(...learned);return {actorId:inputs.actorId,learned};
 }
 export function registryView(s,principal,actorId){
- if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship,lifecycles:s.lifecycles,divinities:s.divinities,backgrounds:s.backgrounds});
+ if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship,lifecycles:s.lifecycles,divinities:s.divinities,backgrounds:s.backgrounds,calendars:s.calendars,personas:s.personas});
  if(!id(actorId)||!own(s.actors,actorId)||s.actors[actorId].controller!==principal)throw Error('unauthorized');
  const facts=s.actors[actorId].knowledge.filter(k=>own(s.world?.facts,k)).map(k=>({id:k,...s.world.facts[k]}));
- return structuredClone({revision:s.revision,time:s.time,facts});
+ return structuredClone({revision:s.revision,time:s.time,facts,...(s.calendars?{date:calendarDate(s)}:{})});
 }
 // Context-specific attempts use the original hybrid d20 owner, not a generic power law.
 export function validateContext(s,t){

@@ -1,3 +1,4 @@
+import {validateImmersion,calendarAllows,reflect,immersionView} from './immersion.mjs';
 import {validateBackgrounds,backgroundView} from './character-history.mjs';
 import {divineIntents,validateDivinities,prepareAscension,applyAscension,divineView} from './divine-identity.mjs';
 import {deceased,estateIntents,validateLifecycles,prepareEstate,applyEstate,recordDeath,lifecycleView} from './lifecycle.mjs';
@@ -27,7 +28,7 @@ export function validate(s) {
  for(const a of Object.values(s.actors)) if(Object.hasOwn(a,"living")){validateLiving(a.living);if(a.living.evidence?.some(e=>e.revision>s.revision))throw Error('future developmental evidence');}
  for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
  for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);if(Object.hasOwn(t,"physical"))validatePhysical(t);if(Object.hasOwn(t,"healthCare"))validateCare(t);validateWorldTarget(t);}
- validateProfessions(s);validateGoods(s);validateOrganisations(s);validatePolitics(s);validateFamilies(s);validateLifecycles(s);validateDivinities(s);validateBackgrounds(s);
+ validateProfessions(s);validateGoods(s);validateOrganisations(s);validatePolitics(s);validateFamilies(s);validateLifecycles(s);validateDivinities(s);validateBackgrounds(s);validateImmersion(s);
  for(const t of Object.values(s.targets))if(t.healthCare&&Object.hasOwn(t.healthCare,'credential')){if(t.healthCare.kind!=='treat')throw Error('invalid credential requirement');validateCredential(s,t.healthCare.credential);}
  for(const [id,a] of Object.entries(s.actors))if(Object.hasOwn(a,"agency"))validateAgency(s,id);
  for(const t of Object.values(s.targets))if(Object.hasOwn(t,"social"))validateSocial(s,t);
@@ -42,7 +43,7 @@ export function resolve(s,q,principal) {
  validate(s);
  const reject=reason=>({state:s,result:{status:'rejected',reason}});
  if (!record(q) || typeof q.requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(q.requestId) || ['__proto__','constructor','prototype'].includes(q.requestId)) return reject('request');
- if(['gm-register','gm-reveal'].includes(q.intent))return resolveGM(s,q,principal,reject);
+ if(['gm-register','gm-reveal','persona-reflect'].includes(q.intent))return resolveGM(s,q,principal,reject);
  if(Object.keys(q).some(k=>!["requestId","campaignId","expectedRevision","actorId","intent","targetId","rulesVersion","inputs"].includes(k))) return reject("request");
  if(!uint(q.expectedRevision)||!validId(q.actorId)||!validId(q.targetId)||!validId(q.intent)||q.inputs!=null) return reject('request');
  if(q.campaignId!==s.campaignId || q.rulesVersion!==s.rulesVersion) return reject('scope');
@@ -96,17 +97,19 @@ export function resolve(s,q,principal) {
 }
 // Trusted authoring uses the same revision, journal and persistence boundary.
 function resolveGM(s,q,principal,reject){
- if(!gmAuthorized(s,principal))return reject('unauthorized');
- if(Object.keys(q).some(k=>!['requestId','campaignId','expectedRevision','rulesVersion','intent','inputs'].includes(k))||!uint(q.expectedRevision)||!record(q.inputs))return reject('request');
+ const reflection=q.intent==='persona-reflect';
+ if(reflection?(!authorized(s,principal,q.actorId)||s.actors[q.actorId].agency):!gmAuthorized(s,principal))return reject('unauthorized');
+ if(Object.keys(q).some(k=>!['requestId','campaignId','expectedRevision','rulesVersion','intent','inputs',...(reflection?['actorId']:[])].includes(k))||!uint(q.expectedRevision)||!record(q.inputs))return reject('request');
  if(q.campaignId!==s.campaignId||q.rulesVersion!==s.rulesVersion)return reject('scope');
- let fingerprint;try{fingerprint=hash([principal,'gm',q.campaignId,q.expectedRevision,q.intent,q.rulesVersion,q.inputs]);}catch{return reject('request');}
+ let fingerprint;try{fingerprint=hash([principal,reflection?q.actorId:'gm',q.campaignId,q.expectedRevision,q.intent,q.rulesVersion,q.inputs]);}catch{return reject('request');}
  const old=Object.hasOwn(s.history,q.requestId)?s.history[q.requestId]:null;
  if(old)return old.fingerprint===fingerprint?{state:s,result:old.result}:reject('conflict');
  if(q.expectedRevision!==s.revision)return reject('revision');
+ if(reflection&&deceased(s,q.actorId))return reject('deceased');
  if(s.revision===Number.MAX_SAFE_INTEGER)return reject('overflow');
  try{
   const n=structuredClone(s);n.revision++;
-  const world=q.intent==='gm-register'?applyRegistration(n,q.inputs):applyReveal(n,q.inputs);
+  const world=reflection?reflect(n,q.actorId,q.inputs):q.intent==='gm-register'?applyRegistration(n,q.inputs):applyReveal(n,q.inputs);
   const result={status:'committed',revision:n.revision,elapsed:0,world};
   n.history[q.requestId]={fingerprint,result};validate(n);return {state:n,result};
  }catch(e){return {state:s,result:{status:'rejected',reason:'world-definition',detail:e.message}};}
@@ -156,6 +159,7 @@ function planAction(s,q,principal){
  const native=careIntent||socialIntent||moveIntent?null:challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
  if(native?.reason)return fail(native.reason);
  const action=ascensionIntent?ascension.action:estateIntent?estate.action:politicsIntent?politics.action:organisationIntent?organisation.action:goodsIntent?goods.action:contextIntent?context.action:professionIntent?profession.action:moveIntent?travel.action:socialIntent?social.action:careIntent?care.action:challengeIntent?native.action:actions[q.intent];
+ if(!calendarAllows(s,t,action.seconds))return fail('calendar-closed');
  if(a.mana<action.cost) return fail('resource');
  if(t.opportunity&&action.seconds>t.opportunity.closesAt-s.time)return fail('opportunity-unavailable');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return fail("overflow");
@@ -229,5 +233,5 @@ export function view(s,actorId,principal) {
  validate(s);
  if(!authorized(s,principal,actorId)) throw Error('unauthorized');
  const a=s.actors[actorId];
- return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living),location:a.location,...careerView(s,actorId),...goodsView(s,actorId),...organisationView(s,actorId),...politicsView(s,actorId),...familyView(s,actorId),...lifecycleView(s,actorId),...divineView(s,actorId),...backgroundView(s,actorId)}:{})};
+ return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living),location:a.location,...careerView(s,actorId),...goodsView(s,actorId),...organisationView(s,actorId),...politicsView(s,actorId),...familyView(s,actorId),...lifecycleView(s,actorId),...divineView(s,actorId),...backgroundView(s,actorId),...immersionView(s,actorId)}:{})};
 }
