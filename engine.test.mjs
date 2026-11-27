@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,resolve,transact,view} from './engine.mjs';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const q={requestId:'one',campaignId:'disposable',expectedRevision:0,actorId:'a',intent:'practice',targetId:'stone',rulesVersion:'b01'};
+test('commit costs time and mana once',()=>{const s=fixture(),o=resolve(s,q);assert.equal(o.result.status,'committed');assert.equal(o.state.revision,1);assert.equal(o.state.time,6);assert.equal(o.state.actors.a.mana,90);assert.equal(s.revision,0);assert.equal(o.state.targets.stone.progress,Number(o.result.success));});
+test('replay and conflict',()=>{const o=resolve(fixture(),q);assert.deepEqual(resolve(o.state,q),o);assert.equal(resolve(o.state,{...q,targetId:'other'}).result.reason,'conflict');});
+test('stale revision',()=>{const o=resolve(fixture(),q);assert.equal(resolve(o.state,{...q,requestId:'two'}).result.reason,'revision');});
+test('infeasible and insufficient resource do not mutate',()=>{for(const [key,value,reason] of [['location','elsewhere','access'],['mana',0,'resource']]){const s=fixture();s.actors.a[key]=value;const before=JSON.stringify(s);const o=resolve(s,q);assert.equal(o.result.reason,reason);assert.equal(JSON.stringify(s),before);assert.equal(o.state,s);}});
+test('campaign isolation',()=>assert.equal(resolve(fixture('other'),q).result.reason,'scope'));
+test('knowledge safe read and RNG unchanged',()=>{const s=fixture(),before=JSON.stringify(s);assert.equal(JSON.stringify(view(s,'a')).includes('hidden'),false);assert.equal(JSON.stringify(s),before);assert.throws(()=>view(s,'other'));});
+test('persist reload replay and lock rejection',()=>{const d=mkdtempSync(join(tmpdir(),'elyndra-'));try{const p=join(d,'save.json');writeFileSync(p,JSON.stringify(fixture()));const r=transact(p,q),before=readFileSync(p,'utf8');assert.deepEqual(transact(p,q),r);assert.equal(readFileSync(p,'utf8'),before);writeFileSync(p+'.lock','busy');assert.throws(()=>transact(p,q),{code:'EEXIST'});assert.equal(readFileSync(p,'utf8'),before);}finally{rmSync(d,{recursive:true,force:true});}});
