@@ -1,3 +1,4 @@
+import {deceased} from './lifecycle.mjs';
 import {familyEligible} from './families.mjs';
 // Organisations own membership and collective objectives; money stays in economy.
 import {hasCredential,validateCredential} from './professions.mjs';
@@ -74,13 +75,13 @@ export function prepareOrganisation(s,a,t,q){
   const r=o.roles[o.entryRole];if(r.credential&&!hasCredential(a,r.credential))return {reason:'professional-capability'};
  }else{
   if(!m)return {reason:'organisation-access'};
-  if(p.kind==='leave'&&permits(o,q.actorId,'appoint')&&managers(o).length===1)return {reason:'last-manager'};
+  if(p.kind==='leave'&&permits(o,q.actorId,'appoint')&&managers(o).filter(a=>!deceased(s,a)).length===1)return {reason:'last-manager'};
   if(p.kind==='appoint'){
    const other=member(o,p.subject),r=o.roles[p.role];
-   if(!permits(o,q.actorId,'appoint')||p.subject===q.actorId||!other||other.role===p.role||role(o,q.actorId).rank<=Math.max(o.roles[other.role].rank,r.rank))return {reason:'organisation-authority'};
+   if(deceased(s,p.subject)||!permits(o,q.actorId,'appoint')||p.subject===q.actorId||!other||other.role===p.role||role(o,q.actorId).rank<=Math.max(o.roles[other.role].rank,r.rank))return {reason:'organisation-authority'};
    if(r.permissions.includes('appoint')&&!familyEligible(s,p.id,p.subject))return {reason:'succession-unavailable'};
    if(r.credential&&!hasCredential(s.actors[p.subject],r.credential))return {reason:'professional-capability'};
-   if(permits(o,p.subject,'appoint')&&!r.permissions.includes('appoint')&&managers(o).length===1)return {reason:'last-manager'};
+   if(permits(o,p.subject,'appoint')&&!r.permissions.includes('appoint')&&managers(o).filter(a=>!deceased(s,a)).length===1)return {reason:'last-manager'};
   }
   if(['contribute','withdraw'].includes(p.kind)){
    if(p.kind==='withdraw'&&!permits(o,q.actorId,'treasury'))return {reason:'organisation-authority'};

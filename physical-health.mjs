@@ -1,3 +1,4 @@
+import {deceased} from './lifecycle.mjs';
 import {hasCredential} from './professions.mjs';
 import {hasCareConsent,completeCare} from './npc-agency.mjs';
 // Trusted scenario definitions supply consequences; players cannot choose damage or recovery.
@@ -14,7 +15,7 @@ export function validatePhysical(t){
  if(!record(p)||!optionalTags(p.requires))throw Error('invalid physical action');
  for(const effect of [p.onSuccess,p.onFailure]){
   if(effect===undefined)continue;
-  if(!record(effect)||!uint(effect.damage))throw Error('invalid physical damage');
+  if(!record(effect)||!uint(effect.damage)||effect.fatal!==undefined&&(typeof effect.fatal!=='boolean'||effect.fatal&&!effect.damage))throw Error('invalid physical damage');
   if(effect.injury!==undefined){const i=effect.injury;if(!record(i)||!label(i.site)||!label(i.description))throw Error('invalid physical injury');validateInjuryEffects(i);}
  }
 }
@@ -38,13 +39,14 @@ export function applyPhysical(a,plan,success){
  const e=success?plan.onSuccess:plan.onFailure;if(!e)return null;
  const h=a.living.health,before=h.hp;h.hp=Math.max(0,h.hp-e.damage);
  if(e.injury)h.injuries.push({id:plan.id,site:e.injury.site,description:e.injury.description,...(e.injury.blocks?{blocks:[...e.injury.blocks]}:{})});
- return {hpDelta:h.hp-before,hp:h.hp,...(e.injury?{injuryId:plan.id}:{}),incapacitated:h.hp===0};
+ return {hpDelta:h.hp-before,hp:h.hp,...(e.injury?{injuryId:plan.id}:{}),incapacitated:h.hp===0,...(e.fatal&&h.hp===0?{fatal:true}:{})};
 }
 export function prepareCare(s,a,t,q,principal){
  const c=t.healthCare;if(!c||c.kind!==q.intent)return {reason:'unsupported'};
  const patientId=c.patient??q.actorId;
  if(!Object.hasOwn(s.actors,patientId))return {reason:'patient-unauthorized'};
  const patient=s.actors[patientId];
+ if(deceased(s,patientId))return {reason:'patient-deceased'};
  if(patientId!==q.actorId&&(patient.agency?!hasCareConsent(s,patientId,q.actorId,q.targetId):patient.controller!==principal))return {reason:patient.agency?'patient-consent-required':'patient-unauthorized'};
  if(patient.location!==a.location)return {reason:'access'};
  if(!a.living||!patient.living||blocked(a.living,c.requires))return {reason:'physical-capability'};

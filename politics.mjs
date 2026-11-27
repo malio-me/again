@@ -1,3 +1,4 @@
+import {deceased} from './lifecycle.mjs';
 import {familyEligible} from './families.mjs';
 // Political actions use existing institutional authority, actor decisions and chronology.
 import {hasCredential} from './professions.mjs';
@@ -68,7 +69,7 @@ export function preparePolitics(s,a,t,q){
  case 'end-rivalry':if(!d.rivalries.some(v=>v.from===p.org&&v.to===p.other))return {reason:'rivalry-unavailable'};break;
  case 'set-objective':if(own(o.objectives,p.objective))return {reason:'objective-exists'};break;
  case 'nominate-successor':{
-  const lead=role(o,actor),old=role(o,p.incoming),fallback=o.roles[p.fallback];if(n||!old||!familyEligible(s,p.org,p.incoming)||actor===p.incoming||lead.rank<=Math.max(old.rank,fallback.rank)||!credential(s,p.incoming,lead)||!credential(s,actor,fallback))return {reason:'succession-unavailable'};break;
+  const lead=role(o,actor),old=role(o,p.incoming),fallback=o.roles[p.fallback];if(n||!old||deceased(s,p.incoming)||!familyEligible(s,p.org,p.incoming)||actor===p.incoming||lead.rank<=Math.max(old.rank,fallback.rank)||!credential(s,p.incoming,lead)||!credential(s,actor,fallback))return {reason:'succession-unavailable'};break;
  }
  case 'cancel-succession':if(!n||n.outgoing!==actor&&successionValid(s,o,n))return {reason:'succession-unavailable'};break;
  }

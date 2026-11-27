@@ -1,3 +1,4 @@
+import {registerLifecycles,deceased} from './lifecycle.mjs';
 import {registerFamilies} from './families.mjs';
 import {registerOrganisations} from './organisations.mjs';
 import {registerGoods} from './goods.mjs';
@@ -27,8 +28,8 @@ export function validateRegistry(s){
 }
 // Additive, atomic registration. Existing mechanical values are never patched here.
 export function applyRegistration(s,inputs){
- if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship'])||!json(inputs))throw Error('invalid registration');
- const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship'];
+ if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship','lifecycles'])||!json(inputs))throw Error('invalid registration');
+ const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship','lifecycles'];
  let count=0;
  for(const k of maps)if(own(inputs,k)){if(!rec(inputs[k]))throw Error('invalid registration map');count+=Object.keys(inputs[k]).length;}
  if(own(inputs,'accounts')){if(!list(inputs.accounts,id))throw Error('invalid accounts');count+=inputs.accounts.length;}
@@ -45,17 +46,17 @@ export function applyRegistration(s,inputs){
  });
  add(s.targets,inputs.targets,v=>{if(!rec(v)||v.progress!==0||v.context&&v.context.uses!==1||v.healthCare?.patient!==undefined&&!own(s.actors,v.healthCare.patient))throw Error('invalid new target');return copy(v);});
  for(const k of inputs.accounts??[]){if(own(s.economy.balances,k)||!own(s.actors,k)&&!own(s.world.entities,k))throw Error('invalid new account');s.economy.balances[k]=0;}
- registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);
+ registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);registerLifecycles(s,inputs);
  return {registered:Object.fromEntries(maps.map(k=>[k,Object.keys(inputs[k]??{})])),accounts:[...(inputs.accounts??[])]};
 }
 // Narratively established observations only; not an alternative to resolving uncertainty.
 export function applyReveal(s,inputs){
- if(!only(inputs,['actorId','facts'])||!id(inputs.actorId)||!own(s.actors,inputs.actorId)||!list(inputs.facts,factId)||!inputs.facts.length||inputs.facts.some(k=>!own(s.world.facts,k)||s.world.facts[k].discovery!=='narrative'))throw Error('invalid revelation');
+ if(deceased(s,inputs.actorId)||!only(inputs,['actorId','facts'])||!id(inputs.actorId)||!own(s.actors,inputs.actorId)||!list(inputs.facts,factId)||!inputs.facts.length||inputs.facts.some(k=>!own(s.world.facts,k)||s.world.facts[k].discovery!=='narrative'))throw Error('invalid revelation');
  const a=s.actors[inputs.actorId],learned=inputs.facts.filter(k=>!a.knowledge.includes(k));
  if(!learned.length)throw Error('already known');a.knowledge.push(...learned);return {actorId:inputs.actorId,learned};
 }
 export function registryView(s,principal,actorId){
- if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship});
+ if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship,lifecycles:s.lifecycles});
  if(!id(actorId)||!own(s.actors,actorId)||s.actors[actorId].controller!==principal)throw Error('unauthorized');
  const facts=s.actors[actorId].knowledge.filter(k=>own(s.world?.facts,k)).map(k=>({id:k,...s.world.facts[k]}));
  return structuredClone({revision:s.revision,time:s.time,facts});
