@@ -1,3 +1,4 @@
+import {validateInjuryEffects} from './physical-health.mjs';
 import {validateCompetence,validatePracticeRewards} from './native-development.mjs';
 import {validateEvidence} from './development-challenge.mjs';
 // C-01: optional native actor extension. Legacy actors remain unchanged.
@@ -17,14 +18,14 @@ export function validateLiving(l){
  const h=l.health;
  if(!uint(h.hp)||!uint(h.maxHp)||h.maxHp===0||h.hp>h.maxHp||!Array.isArray(h.injuries))throw Error('invalid health');
  const ids=new Set();
- for(const i of h.injuries){if(!record(i)||!label(i.id)||!label(i.site)||!label(i.description)||ids.has(i.id))throw Error('invalid injury');ids.add(i.id);}
+ for(const i of h.injuries){if(!record(i)||!label(i.id)||!label(i.site)||!label(i.description)||ids.has(i.id))throw Error('invalid injury');validateInjuryEffects(i);ids.add(i.id);}
 }
 // Pure owner operation for future authorized advancement; no action or migration here.
 export function advanceHealth(l,maxHp){
  validateLiving(l);if(!uint(maxHp)||maxHp<l.health.maxHp)throw Error('invalid advancement');
  const n=structuredClone(l);n.health.hp=maxHp-(l.health.maxHp-l.health.hp);n.health.maxHp=maxHp;return n;
 }
-export function livingView(l){validateLiving(l);return {name:l.name,origin:l.origin,health:{hp:l.health.hp,maxHp:l.health.maxHp,injuries:l.health.injuries.map(({id,site,description})=>({id,site,description}))},...(l.competence?{competence:l.competence.map(({discipline,capability,cp})=>({discipline,capability,cp}))}:{}),...(l.evidence?{evidence:l.evidence.map(({kind,law,discipline,capability,targetId,revision,constitution})=>({kind,law,discipline,capability,targetId,revision,...(kind==='awaken'?{constitution}:{})}))}:{})};}
+export function livingView(l){validateLiving(l);return {name:l.name,origin:l.origin,health:{hp:l.health.hp,maxHp:l.health.maxHp,injuries:l.health.injuries.map(({id,site,description,blocks})=>({id,site,description,...(blocks?{blocks:[...blocks]}:{})}))},...(l.competence?{competence:l.competence.map(({discipline,capability,cp})=>({discipline,capability,cp}))}:{}),...(l.evidence?{evidence:l.evidence.map(({kind,law,discipline,capability,targetId,revision,constitution})=>({kind,law,discipline,capability,targetId,revision,...(kind==='awaken'?{constitution}:{})}))}:{})};}
 
 // Optional private developmental record. Native disciplines own expression and effects.
 function uniqueLabels(xs){return Array.isArray(xs)&&xs.every(label)&&new Set(xs).size===xs.length;}

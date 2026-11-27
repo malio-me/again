@@ -1,3 +1,4 @@
+import {validatePhysical,validateCare,preparePhysical,applyPhysical,prepareCare,applyCare} from './physical-health.mjs';
 import {validateChallenge,prepareChallenge,applyChallenge} from './development-challenge.mjs';
 import {validateNativeTarget,prepareNative,applyNative} from './native-development.mjs';
 import {validateLiving,livingView} from './living-actor.mjs';
@@ -14,7 +15,7 @@ export function validate(s) {
  for(const [id,a] of Object.entries(s.actors)) if(!record(a)||!validId(id)||!validId(a.controller)||!validId(a.location)||!uint(a.mana)||!uint(a.attribute)||!uint(a.proficiency)||!Array.isArray(a.knowledge)||!a.knowledge.every(x=>typeof x==='string')) throw Error('invalid actor');
  for(const a of Object.values(s.actors)) if(Object.hasOwn(a,"living")){validateLiving(a.living);if(a.living.evidence?.some(e=>e.revision>s.revision))throw Error('future developmental evidence');}
  for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
- for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);}
+ for(const t of Object.values(s.targets)){if(Object.hasOwn(t,"nativePractice"))validateNativeTarget(t);if(Object.hasOwn(t,"nativeChallenge"))validateChallenge(t);if(Object.hasOwn(t,"physical"))validatePhysical(t);if(Object.hasOwn(t,"healthCare"))validateCare(t);}
  for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
 }
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -33,20 +34,24 @@ export function resolve(s,q,principal) {
  const old=Object.hasOwn(s.history,q.requestId)?s.history[q.requestId]:null;
  if(old) return old.fingerprint===fingerprint?{state:s,result:old.result}:reject('conflict');
  if(q.expectedRevision!==s.revision) return reject('revision');
- const challengeIntent=['demonstrate','awaken'].includes(q.intent);
- if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent)) return reject('unsupported');
+ const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent);
+ if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent)) return reject('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId];
  if(a.location!==t.location) return reject('access');
  if(a.living?.health.hp===0)return reject('incapacitated');
- if(!challengeIntent&&t.nativeChallenge&&!t.nativePractice)return reject('unsupported');
- const native=challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
+ if(!careIntent&&(t.healthCare||!challengeIntent&&t.nativeChallenge&&!t.nativePractice))return reject('unsupported');
+ const care=careIntent?prepareCare(s,a,t,q,principal):null;
+ if(care?.reason)return reject(care.reason);
+ const physical=careIntent?null:preparePhysical(a,t,s.revision,q.targetId);
+ if(physical?.reason)return reject(physical.reason);
+ const native=careIntent?null:challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
  if(native?.reason)return reject(native.reason);
- const action=challengeIntent?native.action:actions[q.intent];
+ const action=careIntent?care.action:challengeIntent?native.action:actions[q.intent];
  if(a.mana<action.cost) return reject('resource');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return reject("overflow");
  const modifier=Math.floor((a.attribute-10)/2)+a.proficiency;
  if(challengeIntent&&modifier+20<action.dc)return reject('capability');
- const certain=challengeIntent&&modifier+1>=action.dc;
+ const certain=careIntent||challengeIntent&&modifier+1>=action.dc;
  const n=structuredClone(s);
  let roll=null,total=null;
  if(!certain){
@@ -56,9 +61,10 @@ export function resolve(s,q,principal) {
  }
  const success=certain||total>=action.dc;
  n.actors[q.actorId].mana-=action.cost; n.time+=action.seconds; n.revision++;
- if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
+ if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
- const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{})};
+ const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],physical,success):null;
+ const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{})};
  n.history[q.requestId]={fingerprint,result};
  return {state:n,result};
 }

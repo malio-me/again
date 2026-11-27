@@ -13,3 +13,9 @@ Persistent fantasy RPG engine. Run `node --test *.test.mjs` (Node.js 22+, Linux 
 This is an executable developmental foundation, not final native power-system balancing. Target requirements and aptitude coefficients are provisional; inheritance generation, distinct native discipline laws, injury treatment, independent NPC agency and full advancement remain open. No existing campaign was migrated and no requirements were closed.
 
 Local suite: 53 passing tests, including 10 new development trajectory tests.
+
+## Shared physical health
+
+Trusted targets may declare physical function requirements and distinct success/failure damage or injury consequences. Injury function blocks are local to the actor and remain after HP recovery. Finite-use rest and treatment targets resolve through the existing action transaction, with separate HP and injury effects, explicit costs and elapsed time. Zero HP means incapacitated in this candidate, not a final death rule. Treatment of another actor requires the same controller and location; independent NPC consent and medical qualifications remain future work. Target-configured effects are provisional; no general combat or healing balance has been frozen.
+
+Local suite: 63 passing tests (10 new physical-health tests).
