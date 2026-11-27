@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {ordinaryHuman,advanceHealth} from './living-actor.mjs';
+import {fixture,validate,view,resolve,transact} from './engine.mjs';
+import {decode,digest} from './cloud-adapter.mjs';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const q={requestId:'c01',campaignId:'disposable',expectedRevision:0,actorId:'a',intent:'practice',targetId:'stone',rulesVersion:'b02b'};
+const fresh=()=>{const s=fixture();s.actors.a.living=ordinaryHuman('Test actor');return s;};
+test('legacy decode and projection unchanged',()=>{const s=fixture(),d=digest(s);assert.deepEqual(decode(JSON.stringify(s),s.campaignId),s);assert.equal(digest(s),d);assert.equal(Object.hasOwn(view(s,'a','player'),'living'),false);});
+test('native health and injuries validated by engine',()=>{const s=fresh();validate(s);s.actors.a.living.health.hp=101;assert.throws(()=>validate(s),/health/);});
+test('advancement preserves deficit and injury independently',()=>{const l=ordinaryHuman('Test');l.health.hp=70;l.health.injuries.push({id:'i',site:'arm',description:'fracture'});const n=advanceHealth(l,150);assert.equal(n.health.hp,120);assert.deepEqual(n.health.injuries,l.health.injuries);assert.equal(l.health.hp,70);});
+test('authorized projection only and no aliasing',()=>{const s=fresh();s.actors.a.living.secret='private';assert.throws(()=>view(s,'a','other'));const v=view(s,'a','player');assert.equal(v.living.secret,undefined);v.living.health.hp=0;assert.equal(s.actors.a.living.health.hp,100);});
+test('existing transaction preserves native actor and replay',()=>{const s=fresh(),o=resolve(s,q,'player');assert.equal(o.result.status,'committed');assert.deepEqual(o.state.actors.a.living,s.actors.a.living);assert.deepEqual(resolve(o.state,q,'player'),o);});
+test('native actor survives disk transaction and cloud decode',()=>{const d=mkdtempSync(join(tmpdir(),'c01-'));try{const p=join(d,'save.json'),s=fresh();writeFileSync(p,JSON.stringify(s));transact(p,q,'player');const n=decode(readFileSync(p,'utf8'),'disposable');assert.deepEqual(n.actors.a.living,s.actors.a.living);assert.equal(n.revision,1);}finally{rmSync(d,{recursive:true,force:true});}});
+
+const developed=()=>{const s=fresh();s.actors.a.living.development={ancestry:{lineages:['fixture-lineage']},constitutions:[{id:'fixture-trait',nativeLaw:'fixture-law',origin:'inherited',lineage:'fixture-lineage',expression:'dormant'}],potential:[{group:'fixture-group',disciplines:['fixture-a','fixture-b'],profile:'fixture-profile'}]};return s;};
+test('development is optional and survives authorized transaction and adapter',()=>{const s=developed();validate(s);const o=resolve(s,q,'player');assert.equal(o.result.status,'committed');assert.deepEqual(decode(JSON.stringify(o.state),'disposable').actors.a.living.development,s.actors.a.living.development);assert.deepEqual(resolve(o.state,q,'player'),o);});
+test('unrecorded inherited lineage rejected',()=>{const s=developed();s.actors.a.living.development.constitutions[0].lineage='unknown';assert.throws(()=>validate(s),/lineage/);});
+test('acquired trait cannot imply hereditary transmission',()=>{const s=developed(),c=s.actors.a.living.development.constitutions[0];c.origin='acquired';assert.throws(()=>validate(s),/acquired/);delete c.lineage;validate(s);});
+test('duplicate or overlapping potential groups rejected',()=>{const s=developed(),p=s.actors.a.living.development.potential;p.push({group:'other',disciplines:['fixture-a'],profile:'other'});assert.throws(()=>validate(s),/overlapping/);p[1].group=p[0].group;assert.throws(()=>validate(s),/potential group/);});
+test('development not disclosed by existing actor projection',()=>{const s=developed();assert.equal(Object.hasOwn(view(s,'a','player').living,'development'),false);assert.throws(()=>view(s,'a','other'),/unauthorized/);});
+test('duplicate constitution identities and invalid expression rejected',()=>{const s=developed(),cs=s.actors.a.living.development.constitutions;cs.push({...cs[0]});assert.throws(()=>validate(s),/constitution/);cs.pop();cs[0].expression='arbitrary';assert.throws(()=>validate(s),/constitution/);});

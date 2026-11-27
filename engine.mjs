@@ -1,3 +1,5 @@
+import {validateNativeTarget,prepareNative,applyNative} from './native-development.mjs';
+import {validateLiving,livingView} from './living-actor.mjs';
 import { spawnSync } from 'node:child_process';
 import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -9,7 +11,9 @@ const actions = Object.freeze({practice:{cost:10,seconds:6,dc:12}});
 export function validate(s) {
  if(!s || s.schema!==2 || s.rulesVersion!=='b02b' || !validId(s.campaignId) || !uint(s.revision) || !uint(s.time) || !uint(s.rng) || s.rng>4294967295 || !record(s.actors) || !record(s.targets) || !record(s.history)) throw Error('invalid save');
  for(const [id,a] of Object.entries(s.actors)) if(!record(a)||!validId(id)||!validId(a.controller)||!validId(a.location)||!uint(a.mana)||!uint(a.attribute)||!uint(a.proficiency)||!Array.isArray(a.knowledge)||!a.knowledge.every(x=>typeof x==='string')) throw Error('invalid actor');
+ for(const a of Object.values(s.actors)) if(Object.hasOwn(a,"living")) validateLiving(a.living);
  for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
+ for(const t of Object.values(s.targets)) if(Object.hasOwn(t,"nativePractice")) validateNativeTarget(t);
  for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
 }
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -31,6 +35,8 @@ export function resolve(s,q,principal) {
  if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||!Object.hasOwn(actions,q.intent)) return reject('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId],action=actions[q.intent];
  if(a.location!==t.location) return reject('access');
+ const native=prepareNative(a,t);
+ if(native?.reason)return reject(native.reason);
  if(a.mana<action.cost) return reject('resource');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return reject("overflow");
  const n=structuredClone(s);
@@ -40,6 +46,7 @@ export function resolve(s,q,principal) {
  const success=total>=action.dc;
  n.actors[q.actorId].mana-=action.cost; n.time+=action.seconds; n.revision++;
  if(success){n.targets[q.targetId].progress++; if(!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
+ if(success&&native)applyNative(n.actors[q.actorId],native);
  const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:-action.cost,elapsed:action.seconds,observedProgress:success?1:0};
  n.history[q.requestId]={fingerprint,result};
  return {state:n,result};
@@ -74,5 +81,5 @@ export function view(s,actorId,principal) {
  validate(s);
  if(!authorized(s,principal,actorId)) throw Error('unauthorized');
  const a=s.actors[actorId];
- return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge]};
+ return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living)}:{})};
 }
