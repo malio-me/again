@@ -1,4 +1,5 @@
-import {validateCompetence} from './native-development.mjs';
+import {validateCompetence,validatePracticeRewards} from './native-development.mjs';
+import {validateEvidence} from './development-challenge.mjs';
 // C-01: optional native actor extension. Legacy actors remain unchanged.
 const uint=x=>Number.isSafeInteger(x)&&x>=0;
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -11,6 +12,8 @@ export function validateLiving(l){
  if(!record(l)||!label(l.name)||!label(l.origin)||!record(l.health))throw Error('invalid living actor');
  if(Object.hasOwn(l,"development"))validateDevelopment(l.development);
  if(Object.hasOwn(l,"competence"))validateCompetence(l);
+ if(Object.hasOwn(l,"evidence"))validateEvidence(l);
+ if(Object.hasOwn(l,"practiceRewards"))validatePracticeRewards(l);
  const h=l.health;
  if(!uint(h.hp)||!uint(h.maxHp)||h.maxHp===0||h.hp>h.maxHp||!Array.isArray(h.injuries))throw Error('invalid health');
  const ids=new Set();
@@ -21,7 +24,7 @@ export function advanceHealth(l,maxHp){
  validateLiving(l);if(!uint(maxHp)||maxHp<l.health.maxHp)throw Error('invalid advancement');
  const n=structuredClone(l);n.health.hp=maxHp-(l.health.maxHp-l.health.hp);n.health.maxHp=maxHp;return n;
 }
-export function livingView(l){validateLiving(l);return {name:l.name,origin:l.origin,health:{hp:l.health.hp,maxHp:l.health.maxHp,injuries:l.health.injuries.map(({id,site,description})=>({id,site,description}))}};}
+export function livingView(l){validateLiving(l);return {name:l.name,origin:l.origin,health:{hp:l.health.hp,maxHp:l.health.maxHp,injuries:l.health.injuries.map(({id,site,description})=>({id,site,description}))},...(l.competence?{competence:l.competence.map(({discipline,capability,cp})=>({discipline,capability,cp}))}:{}),...(l.evidence?{evidence:l.evidence.map(({kind,law,discipline,capability,targetId,revision,constitution})=>({kind,law,discipline,capability,targetId,revision,...(kind==='awaken'?{constitution}:{})}))}:{})};}
 
 // Optional private developmental record. Native disciplines own expression and effects.
 function uniqueLabels(xs){return Array.isArray(xs)&&xs.every(label)&&new Set(xs).size===xs.length;}
