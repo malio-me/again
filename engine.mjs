@@ -3,13 +3,14 @@ import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync, openSync, closeSync, unlinkSync, fsyncSync } from 'node:fs';
 const validId = x => typeof x==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(x) && !['__proto__','constructor','prototype'].includes(x);
+const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const uint = x => Number.isSafeInteger(x) && x>=0;
 const actions = Object.freeze({practice:{cost:10,seconds:6,dc:12}});
 export function validate(s) {
- if(!s || s.schema!==2 || s.rulesVersion!=='b02b' || !validId(s.campaignId) || !uint(s.revision) || !uint(s.time) || !uint(s.rng) || s.rng>4294967295 || !s.actors || !s.targets || !s.history) throw Error('invalid save');
- for(const [id,a] of Object.entries(s.actors)) if(!validId(id)||!validId(a.controller)||!validId(a.location)||!uint(a.mana)||!uint(a.attribute)||!uint(a.proficiency)||!Array.isArray(a.knowledge)||!a.knowledge.every(x=>typeof x==='string')) throw Error('invalid actor');
- for(const [id,t] of Object.entries(s.targets)) if(!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
- for(const [id,h] of Object.entries(s.history)) if(!validId(id)||typeof h.fingerprint!=='string'||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
+ if(!s || s.schema!==2 || s.rulesVersion!=='b02b' || !validId(s.campaignId) || !uint(s.revision) || !uint(s.time) || !uint(s.rng) || s.rng>4294967295 || !record(s.actors) || !record(s.targets) || !record(s.history)) throw Error('invalid save');
+ for(const [id,a] of Object.entries(s.actors)) if(!record(a)||!validId(id)||!validId(a.controller)||!validId(a.location)||!uint(a.mana)||!uint(a.attribute)||!uint(a.proficiency)||!Array.isArray(a.knowledge)||!a.knowledge.every(x=>typeof x==='string')) throw Error('invalid actor');
+ for(const [id,t] of Object.entries(s.targets)) if(!record(t)||!validId(id)||!validId(t.location)||!uint(t.progress)) throw Error('invalid target');
+ for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
 }
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export function fixture(id='disposable') {
@@ -18,7 +19,8 @@ export function fixture(id='disposable') {
 export function resolve(s,q,principal) {
  validate(s);
  const reject=reason=>({state:s,result:{status:'rejected',reason}});
- if (!q || typeof q.requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(q.requestId) || ['__proto__','constructor','prototype'].includes(q.requestId)) return reject('request');
+ if (!record(q) || typeof q.requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(q.requestId) || ['__proto__','constructor','prototype'].includes(q.requestId)) return reject('request');
+ if(Object.keys(q).some(k=>!["requestId","campaignId","expectedRevision","actorId","intent","targetId","rulesVersion","inputs"].includes(k))) return reject("request");
  if(!uint(q.expectedRevision)||!validId(q.actorId)||!validId(q.targetId)||!validId(q.intent)||q.inputs!=null) return reject('request');
  if(q.campaignId!==s.campaignId || q.rulesVersion!==s.rulesVersion) return reject('scope');
  if(!authorized(s,principal,q.actorId)) return reject('unauthorized');
@@ -30,6 +32,7 @@ export function resolve(s,q,principal) {
  const a=s.actors[q.actorId],t=s.targets[q.targetId],action=actions[q.intent];
  if(a.location!==t.location) return reject('access');
  if(a.mana<action.cost) return reject('resource');
+ if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return reject("overflow");
  const n=structuredClone(s);
  // Rejection sampling avoids modulo bias over the uint32 generator output.
  let x; do { n.rng=(Math.imul(n.rng,1664525)+1013904223)>>>0; x=n.rng; } while(x>=4294967280);
@@ -49,15 +52,17 @@ export function transact(path,q,principal) {
  if(r.status!==0) throw Object.assign(Error(r.stderr||'transaction busy or interrupted'),{code:r.status===1?'EEXIST':'TRANSACTION_FAILED'});
  return JSON.parse(r.stdout);
 }
-export function lockedTransaction(path,q,principal) {
+export function lockedTransaction(path,q,principal,checkpoint=()=>{}) {
  const tmp=path+'.tmp';
  {
   const s=JSON.parse(readFileSync(path,'utf8')),out=resolve(s,q,principal);
   if(out.state!==s){
    const f=openSync(tmp,'w',0o600);
    try{writeFileSync(f,JSON.stringify(out.state));fsyncSync(f);}finally{closeSync(f);}
+   checkpoint("before-rename");
    renameSync(tmp,path);
    const dir=openSync(dirname(path),'r');try{fsyncSync(dir);}finally{closeSync(dir);}
+   checkpoint("after-sync");
   }
   return out.result;
  }
