@@ -1,3 +1,4 @@
+import {familyEligible} from './families.mjs';
 // Organisations own membership and collective objectives; money stays in economy.
 import {hasCredential,validateCredential} from './professions.mjs';
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
@@ -77,6 +78,7 @@ export function prepareOrganisation(s,a,t,q){
   if(p.kind==='appoint'){
    const other=member(o,p.subject),r=o.roles[p.role];
    if(!permits(o,q.actorId,'appoint')||p.subject===q.actorId||!other||other.role===p.role||role(o,q.actorId).rank<=Math.max(o.roles[other.role].rank,r.rank))return {reason:'organisation-authority'};
+   if(r.permissions.includes('appoint')&&!familyEligible(s,p.id,p.subject))return {reason:'succession-unavailable'};
    if(r.credential&&!hasCredential(s.actors[p.subject],r.credential))return {reason:'professional-capability'};
    if(permits(o,p.subject,'appoint')&&!r.permissions.includes('appoint')&&managers(o).length===1)return {reason:'last-manager'};
   }

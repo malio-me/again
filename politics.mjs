@@ -1,3 +1,4 @@
+import {familyEligible} from './families.mjs';
 // Political actions use existing institutional authority, actor decisions and chronology.
 import {hasCredential} from './professions.mjs';
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
@@ -52,7 +53,7 @@ export function preparePolitics(s,a,t,q){
  const o=s.organisations[p.org],d=s.politics??empty(),actor=q.actorId,r=own(d.treaties,p.treaty)?d.treaties[p.treaty]:null,n=d.nominations[p.org];
  if(!a.living||!p.uses)return {reason:'political-unavailable'};
  if(p.kind==='accept-succession'){
-  if(!n||n.incoming!==actor||!successionValid(s,o,n))return {reason:'succession-unavailable'};
+  if(!n||n.incoming!==actor||!successionValid(s,o,n)||!familyEligible(s,p.org,actor))return {reason:'succession-unavailable'};
  }else if(!authority(o,actor))return {reason:'organisation-authority'};
  const rival=(x,y)=>d.rivalries.some(v=>parties(v,x,y));
  const active=(x,y)=>Object.values(d.treaties).some(v=>v.status==='active'&&parties(v,x,y));
@@ -67,7 +68,7 @@ export function preparePolitics(s,a,t,q){
  case 'end-rivalry':if(!d.rivalries.some(v=>v.from===p.org&&v.to===p.other))return {reason:'rivalry-unavailable'};break;
  case 'set-objective':if(own(o.objectives,p.objective))return {reason:'objective-exists'};break;
  case 'nominate-successor':{
-  const lead=role(o,actor),old=role(o,p.incoming),fallback=o.roles[p.fallback];if(n||!old||actor===p.incoming||lead.rank<=Math.max(old.rank,fallback.rank)||!credential(s,p.incoming,lead)||!credential(s,actor,fallback))return {reason:'succession-unavailable'};break;
+  const lead=role(o,actor),old=role(o,p.incoming),fallback=o.roles[p.fallback];if(n||!old||!familyEligible(s,p.org,p.incoming)||actor===p.incoming||lead.rank<=Math.max(old.rank,fallback.rank)||!credential(s,p.incoming,lead)||!credential(s,actor,fallback))return {reason:'succession-unavailable'};break;
  }
  case 'cancel-succession':if(!n||n.outgoing!==actor&&successionValid(s,o,n))return {reason:'succession-unavailable'};break;
  }
