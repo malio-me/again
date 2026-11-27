@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test engine.test.mjs gateway.test.mjs
+      - run: node --test engine.test.mjs gateway.test.mjs cloud-adapter.test.mjs bridge.test.mjs
       - name: Export and restore exact history
         run: |
           git branch backup-candidate "$GITHUB_SHA"
