@@ -10,7 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test engine.test.mjs gateway.test.mjs
+      - name: Export and restore exact history
+        run: |
+          git branch backup-candidate "$GITHUB_SHA"
+          git bundle create "$RUNNER_TEMP/Elyndra-history.bundle" backup-candidate refs/remotes/origin/main
+          git bundle verify "$RUNNER_TEMP/Elyndra-history.bundle"
+          git init "$RUNNER_TEMP/restore"
+          git -C "$RUNNER_TEMP/restore" fetch "$RUNNER_TEMP/Elyndra-history.bundle" backup-candidate:refs/heads/candidate refs/remotes/origin/main:refs/heads/main
+          test "$(git -C "$RUNNER_TEMP/restore" rev-parse candidate)" = "$GITHUB_SHA"
+          git -C "$RUNNER_TEMP/restore" fsck --full
+          cd "$RUNNER_TEMP"
+          sha256sum Elyndra-history.bundle > history.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-history-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/Elyndra-history.bundle
+            ${{ runner.temp }}/history.sha256
+          retention-days: 30
