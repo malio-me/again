@@ -1,3 +1,4 @@
+import {politicalIntents} from './politics.mjs';
 import {hasCredential} from './professions.mjs';
 import {validateRoutine,opportunityGoals,achieved,advanceRoutine} from './world-routines.mjs';
 // Private NPC state. Trusted campaign setup defines motives, goals and boundaries.
@@ -11,7 +12,7 @@ const unique=xs=>Array.isArray(xs)&&xs.every(label)&&new Set(xs).size===xs.lengt
 const traits=['ambition','diligence','caution','compassion','sociability'];
 const dimensions=['trust','respect','affection','fear','resentment','loyalty','dependence','compatibility'];
 const motives=['growth','survival','duty','aid','social'];
-const intents=['practice','demonstrate','awaken','rest','treat','interact','request-care','move','work','qualify','apprentice','attempt','craft','buy','sell','gather','join','leave','appoint','contribute','withdraw'];
+const intents=['practice','demonstrate','awaken','rest','treat','interact','request-care','move','work','qualify','apprentice','attempt','craft','buy','sell','gather','join','leave','appoint','contribute','withdraw',...politicalIntents];
 const pair=(actorId,targetId)=>JSON.stringify([actorId,targetId]);
 export function validateAgency(s,actorId){
  const a=s.actors[actorId],n=a.agency;
