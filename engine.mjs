@@ -1,3 +1,4 @@
+import {validateRegistry,gmAuthorized,applyRegistration,applyReveal,registryView,prepareContext,applyContext} from './world-registry.mjs';
 import {validateProfessions,prepareProfession,applyProfession,careerView,validateCredential} from './professions.mjs';
 import {validateWorldTarget,targetLocation,opportunityIntent,opportunityAvailable,prepareTravel,routeToward,achieved,due,routineFits} from './world-routines.mjs';
 import {validateAgency,validateSocial,rankedGoals,finishGoal,prepareInteraction,applyInteraction} from './npc-agency.mjs';
@@ -23,6 +24,7 @@ export function validate(s) {
  for(const t of Object.values(s.targets))if(t.healthCare&&Object.hasOwn(t.healthCare,'credential')){if(t.healthCare.kind!=='treat')throw Error('invalid credential requirement');validateCredential(s,t.healthCare.credential);}
  for(const [id,a] of Object.entries(s.actors))if(Object.hasOwn(a,"agency"))validateAgency(s,id);
  for(const t of Object.values(s.targets))if(Object.hasOwn(t,"social"))validateSocial(s,t);
+ validateRegistry(s);
  for(const [id,h] of Object.entries(s.history)) if(!record(h)||!validId(id)||typeof h.fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(h.fingerprint)||!h.result||h.result.status!=='committed'||!uint(h.result.revision)||h.result.revision>s.revision) throw Error('invalid history');
 }
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -33,6 +35,7 @@ export function resolve(s,q,principal) {
  validate(s);
  const reject=reason=>({state:s,result:{status:'rejected',reason}});
  if (!record(q) || typeof q.requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(q.requestId) || ['__proto__','constructor','prototype'].includes(q.requestId)) return reject('request');
+ if(['gm-register','gm-reveal'].includes(q.intent))return resolveGM(s,q,principal,reject);
  if(Object.keys(q).some(k=>!["requestId","campaignId","expectedRevision","actorId","intent","targetId","rulesVersion","inputs"].includes(k))) return reject("request");
  if(!uint(q.expectedRevision)||!validId(q.actorId)||!validId(q.targetId)||!validId(q.intent)||q.inputs!=null) return reject('request');
  if(q.campaignId!==s.campaignId || q.rulesVersion!==s.rulesVersion) return reject('scope');
@@ -53,7 +56,7 @@ export function resolve(s,q,principal) {
   if(npc)return reject('npc-autonomous');
   planned=planAction(s,q,principal);if(planned.reason)return reject(planned.reason);
  }
- const {a,t,action,care,physical,native,social,travel,profession,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain}=planned;
+ const {a,t,action,care,physical,native,social,travel,profession,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain}=planned;
  const n=structuredClone(s);
  let roll=null,total=null;
  if(!certain){
@@ -63,27 +66,49 @@ export function resolve(s,q,principal) {
  }
  const success=certain||total>=action.dc;
  n.actors[q.actorId].mana-=action.cost; n.time+=action.seconds; n.revision++;
- if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
+ if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!contextIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],physical,success):null;
  const interaction=social?applyInteraction(n,q,social):null;
  const movement=travel?{from:a.location,to:travel.to}:null;
  if(movement)n.actors[q.actorId].location=movement.to;
  const occupation=profession?applyProfession(n,q,profession,success):null;
- const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
+ const discovery=context?applyContext(n,q,context,success):null;
+ const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(discovery?{discovery}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
  if(t.opportunity&&q.intent===t.opportunity.intent&&achieved(result))n.targets[q.targetId].opportunity.uses--;
  if(goal)finishGoal(n,q.actorId,goal,q.targetId,q.intent,result,traveling);
  n.history[q.requestId]={fingerprint,result};
  return {state:n,result};
 }
+// Trusted authoring uses the same revision, journal and persistence boundary.
+function resolveGM(s,q,principal,reject){
+ if(!gmAuthorized(s,principal))return reject('unauthorized');
+ if(Object.keys(q).some(k=>!['requestId','campaignId','expectedRevision','rulesVersion','intent','inputs'].includes(k))||!uint(q.expectedRevision)||!record(q.inputs))return reject('request');
+ if(q.campaignId!==s.campaignId||q.rulesVersion!==s.rulesVersion)return reject('scope');
+ let fingerprint;try{fingerprint=hash([principal,'gm',q.campaignId,q.expectedRevision,q.intent,q.rulesVersion,q.inputs]);}catch{return reject('request');}
+ const old=Object.hasOwn(s.history,q.requestId)?s.history[q.requestId]:null;
+ if(old)return old.fingerprint===fingerprint?{state:s,result:old.result}:reject('conflict');
+ if(q.expectedRevision!==s.revision)return reject('revision');
+ if(s.revision===Number.MAX_SAFE_INTEGER)return reject('overflow');
+ try{
+  const n=structuredClone(s);n.revision++;
+  const world=q.intent==='gm-register'?applyRegistration(n,q.inputs):applyReveal(n,q.inputs);
+  const result={status:'committed',revision:n.revision,elapsed:0,world};
+  n.history[q.requestId]={fingerprint,result};validate(n);return {state:n,result};
+ }catch(e){return {state:s,result:{status:'rejected',reason:'world-definition',detail:e.message}};}
+}
+export function worldView(s,principal,actorId){validate(s);return registryView(s,principal,actorId);}
 // A pure feasibility planner shared by player actions and independent NPC selection.
 function planAction(s,q,principal){
  const fail=reason=>({reason});
- const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent),socialIntent=['interact','request-care'].includes(q.intent),moveIntent=q.intent==='move',professionIntent=['work','qualify','apprentice'].includes(q.intent);
- if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent)) return fail('unsupported');
+ const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent),socialIntent=['interact','request-care'].includes(q.intent),moveIntent=q.intent==='move',professionIntent=['work','qualify','apprentice'].includes(q.intent),contextIntent=q.intent==='attempt';
+ if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!contextIntent)) return fail('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId];
  if(a.location!==targetLocation(s,t)) return fail('access');
  if(a.living?.health.hp===0)return fail('incapacitated');
+ if(!!t.context!==contextIntent)return fail('unsupported');
+ const context=contextIntent?prepareContext(a,t,q):null;
+ if(context?.reason)return fail(context.reason);
  if(!!t.profession!==professionIntent)return fail('unsupported');
  const profession=professionIntent?prepareProfession(s,a,t,q):null;
  if(profession?.reason)return fail(profession.reason);
@@ -100,14 +125,14 @@ function planAction(s,q,principal){
  if(physical?.reason)return fail(physical.reason);
  const native=careIntent||socialIntent||moveIntent?null:challengeIntent?prepareChallenge(a,t,q.intent):prepareNative(a,t,q.targetId);
  if(native?.reason)return fail(native.reason);
- const action=professionIntent?profession.action:moveIntent?travel.action:socialIntent?social.action:careIntent?care.action:challengeIntent?native.action:actions[q.intent];
+ const action=contextIntent?context.action:professionIntent?profession.action:moveIntent?travel.action:socialIntent?social.action:careIntent?care.action:challengeIntent?native.action:actions[q.intent];
  if(a.mana<action.cost) return fail('resource');
  if(t.opportunity&&action.seconds>t.opportunity.closesAt-s.time)return fail('opportunity-unavailable');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return fail("overflow");
  const modifier=Math.floor((a.attribute-10)/2)+a.proficiency;
- if((challengeIntent||professionIntent)&&modifier+20<action.dc)return fail('capability');
- const certain=moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent)&&modifier+1>=action.dc;
- return {a,t,action,care,physical,native,social,travel,profession,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
+ if((challengeIntent||professionIntent||contextIntent)&&modifier+20<action.dc)return fail('capability');
+ const certain=moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent||contextIntent)&&modifier+1>=action.dc;
+ return {a,t,action,care,physical,native,social,travel,profession,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
 }
 // Shared selection for explicit turns and the trusted scheduling query.
 function selectNpc(s,q,principal){
