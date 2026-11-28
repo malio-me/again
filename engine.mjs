@@ -201,7 +201,7 @@ function planAction(s,q,principal){
  if(profession?.reason)return fail(profession.reason);
  if(t.travel&&!moveIntent||moveIntent&&!t.travel)return fail('unsupported');
  if(t.opportunity&&(!opportunityAvailable(s,a,t)||!opportunityIntent(t,q.intent)))return fail('opportunity-unavailable');
- const travel=moveIntent?prepareTravel(a,t):null;
+ const travel=moveIntent?prepareTravel(a,t):runic?.travel??null;
  if(travel?.reason)return fail(travel.reason);
  if(!socialIntent&&t.social||!careIntent&&!socialIntent&&(t.healthCare||!challengeIntent&&t.nativeChallenge&&!t.nativePractice))return fail('unsupported');
  const care=careIntent?prepareCare(s,a,t,q,principal):null;
@@ -222,7 +222,7 @@ function planAction(s,q,principal){
  const modifier=Math.floor((a.attribute-10)/2)+a.proficiency+(martial?.modifier??0)+(soul?.modifier??0)+(arcane?.modifier??0)+(arcaneUse?.modifier??0)+(runic?.modifier??0)+(runicUse?.modifier??0)+(soulAccess?.modifier??0)+(technique?.modifier??0);
  if(!Number.isSafeInteger(modifier+20))return fail('overflow');
  if((challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction||soulAction||arcaneAction||runicAction)&&modifier+20<action.dc)return fail('capability');
- const certain=ascensionIntent||estateIntent||politicsIntent||organisationIntent||goodsIntent&&action.dc===0||moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction||soulAction||arcaneAction||runicAction)&&modifier+1>=action.dc;
+ const certain=ascensionIntent||estateIntent||politicsIntent||organisationIntent||runicAction&&action.dc===0||goodsIntent&&action.dc===0||moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction||soulAction||arcaneAction||runicAction)&&modifier+1>=action.dc;
  return {a,t,action,care,physical,native,social,travel,profession,goods,goodsIntent,organisation,organisationIntent,politics,politicsIntent,estate,estateIntent,ascension,ascensionIntent,martial,martialAction,soul,soulAction,soulAccess,arcane,arcaneAction,arcaneUse,runic,runicAction,runicUse,technique,affiliation,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
 }
 // Shared selection for explicit turns and the trusted scheduling query.
