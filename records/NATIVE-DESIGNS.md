@@ -1,0 +1,41 @@
+# Native design recovery and Phase D reconciliation
+
+Recovered 2026-11-28. The older Campaign Bible and Deep Edition are historical inputs, not substitutes for the expanded November 27 designs. This record distinguishes recovered prior discussion, recovered written candidates, explicitly approved decisions and new provisional implementation. Do not treat missing original thresholds as recovered. AD-006 and F-01–F-08 in DECISIONS.md remain in force; no original requirement is closed by this record.
+
+## Nine distinct progression structures
+
+| Discipline | Native ladder | Count | Recovery status |
+|---|---|---:|---|
+| Arcane | Circles | 21 | Count recovered; exact requirements and titles incomplete |
+| Martial | Realms (MC-01) | 24 | Ordered names and anatomy group totals recovered from prior discussion |
+| Soul | Transformations (SC-01) | 18 | Ordered names and core architecture recovered from prior discussion |
+| Runic | Orders | 16 | Count and requirements register; ordered names missing |
+| Dimensional | Attainments (DA-01) | 19 | F-04 approved reconciled structure; CON-17 mapping recovered, ordered titles missing |
+| Living Transmutation | Genesis Stages | 17 | Written A-CON-04 reconstructed candidate recovered |
+| Covenant | Grades | 15 | Count recovered; ordered names missing |
+| Mysticism | Consecrations | 18 | Count recovered; ordered names missing |
+| Godhood | Divine Ranks | 16 | Written A-CON-04 reconstructed candidate recovered |
+
+These counts are the expanded-design backbone (164 stages), not a shared ladder or proof of implementation. Realm Rifts remain part of Elyndra. Preserve the discipline-specific personal manifestations, grouped potential, Supreme inheritances and immediate regional birth apparitions from the expanded discussion; acquired manifestations are distinct. No Beastbound setting material is imported.
+
+## MC-01 — The Twenty-Four Martial Realms
+
+Prior assistant design discussion dated 2026-11-27 20:11:27; recovered via personal context, not a complete original transcript. Ordered realms: Flesh Tempering; Tendon Refinement; Bone Forging; Marrow Purification; Organ Refinement; Vital Awakening; Meridian Opening; Meridian Expansion; Meridian Unification; Dantian Formation; Vital Sea; Vital Condensation; Vital Core; Physique Integration; Golden Body; External Force; Martial Intent; Intent Manifestation; Martial Domain; Martial Soul; Heavenly Physique; Martial Sovereignty; Worldborne Body; Primordial Physique.
+
+Conventional meridians: Primary 12, Extraordinary 8, Organ 24, Skeletal 24, Muscular 48, Peripheral 72, Integration 28 (216). Vital Gates: Foundation 48, Distribution 72, Organ 48, Skeletal 48, Peripheral 72, Integration 48, Sovereign 24 (360). Lower Dantian: Sea of Vitality; Middle: Furnace of Life; Upper: Palace of Intent. Distinct Vital Force (VU) owner. The original section 14 numerical benchmark table, individual anatomy connectivity and complete aptitude taxonomy have not been recovered. Recovered aptitude families include Physical Architecture, Vital Architecture, Vital Regulation, Physiological Adaptation and Motor Coordination. Supreme examples recovered: Primordial Heavenly War Body, Nine Heavenly Dantian Constitution, Eternal Phoenix Marrow, World-Bearing Titan Body, Thousandfold Heavenly Meridian Body, Eyes of the Martial Origin, Void Emperor Physique, Heaven's Unbroken Body, Myriad Weapon Sovereign Constitution, Primordial Adaptive War Body. Named examples are not implemented inheritances. Embodied Sovereignty and rift training remain design concepts.
+
+### Executable reconciliation
+
+The optional MC-01 martial law uses the shared martial transaction and existing health, Vital Force, knowledge, potential, constitution and NPC owners. `martial-mc01.mjs` preserves all 24 ordered names and conventional slot group identities. A law supplies individual connectivity, costs, refinement thresholds and chamber configuration. Conventional slots are required; additional trait-gated pathways may coexist. New actors enrolled in this law can demonstrate the first five physiological capabilities in order, awaken, develop meridians, open separate dependent gates, prove three configured network milestones, form the lower chamber, establish a Vital Sea, condense and form a Vital Core. Realm display and access gates are derived from completed capability state, not time or a separate rank counter. Middle and upper chambers have separate formation and energy capacity effects. The earlier aura/intent/physique prototype remains compatible but does not confer realms 14–24; MC-01 requires a core before those prototype manifestations. Legacy martial laws continue to run unchanged. No campaign migration or replacement of historical state.
+
+The slot identifiers, minimum gate dependency, explicit network proof actions, ordered chamber requirements and core gating of prototype manifestations are provisional engineering decisions, not recovered MC-01 benchmark text. Tests use small illustrative milestones within the full anatomy; no production canonical topology or exact progression thresholds are frozen. Later realms, individual structural functions, advanced potential, physiological calibration, Supreme inheritances and combat still require native development.
+
+## SC-01 — The Eighteen Soul Transformations
+
+Prior assistant design discussion 2026-11-27 20:13:53, recovered via personal context. Ordered stages: Soul Awakening; Soul Perception; Soul Fortification; Resonance Formation; Soul Condensation; Soul Core; Inner Soul Palace; Soul Refinement; Soul Projection; Soul Incarnation; Soul Multiplicity; Soul Dominion; True Soul; Undying Soul; Sovereign Soul; World Soul; Astral Soul; Primordial Soul. Architecture: one Origin Seed, 12 Soul Facets, 36 Resonance Channels, 72 Spiritual Nodes, 144 Soul Anchors and 3 Soul Veils. Soul Units (SU), Soul Essence, resonance, coherence, identity integrity, authority and consciousness are distinct. Supreme Souls, grouped potential and birth apparitions are design concepts; exact thresholds, structural functions and mechanics remain unrecovered or unimplemented.
+
+## Other recovered material
+
+Arcane discussion (2026-11-27 20:07:08): 21 Circles; Sovereign Manifestations (Release, Domain, World), Personal Law, Supreme inheritances and Heavenly Birth Apparitions. Ordered titles and exact numerical structural requirements not recovered. Runic requirements register specifies 144 root glyphs, 64 modifiers, native grammar, 16 Orders, material properties, energy cores and Architectural Authority; exact glyph catalogue and ladder not recovered. DA-01 uses the 473-position lattice and approved nineteen-stage backbone (F-04); see CON-17 extracted record for the mapping of original capabilities. A-CON-04 extracted record preserves the 17 Genesis Stages, Genesis Matrix (602 conventional positions), 16 Divine Ranks, Divine Firmament (1179 positions), grouped potential, Supreme candidates, DEU/DP distinction and related rules. The latter record explicitly identifies itself as authorized reconstruction, not the original. Preserve F-05–F-07 approvals, not every numerical proposal as fixed canon. Covenant and Mysticism exact ordered stages and detailed requirements remain unresolved.
+
+Next native-system development must use these recovered expanded structures, mark any additional authorized reconstruction explicitly and not silently return to the older abbreviated ladders.
