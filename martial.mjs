@@ -1,3 +1,4 @@
+import {validateEmbodimentTechniques} from './martial-embodiment.mjs';
 import {mcKinds,newMC01,mcRealm,validateMC01Law,validateMC01Actor,validateMC01Target,prepareMC01,applyMC01,mcReserve,mcView} from './martial-mc01.mjs';
 import {highKinds,validateHigh,validateHighTarget,prepareHigh,applyHigh,highReserve,highView} from './martial-high.mjs';
 import {deepKinds,validateDepthLaw,validateTechniques,validateDepth,seaReserve,validateDepthTarget,prepareDepth,applyDepth} from './martial-depth.mjs';
@@ -36,7 +37,7 @@ export function validateMartial(s){
   validateDepth(s,m);validateMC01Actor(l,m);
   const seen=new Set();for(const k of m.open){const p=own(l.pathways,k)?l.pathways[k]:null;if(!p||!p.requires.every(x=>seen.has(x))||p.trait&&trait(s,a,p.trait)?.expression!=='expressed')throw Error('invalid opened pathway');seen.add(k);}
  }
- validateTechniques(s);validateHigh(s);
+ validateTechniques(s);validateHigh(s);validateEmbodimentTechniques(s);
  for(const t of Object.values(s.targets))if(own(t,'martialAccess')){const r=t.martialAccess,l=s.martialLaws?.[r?.law];if(!only(r,['law','proofs','pathways','awake','realm'])||!own(s.martialLaws,r.law)||!ids(r.proofs)||!r.proofs.every(k=>tissues.includes(k))||!ids(r.pathways)||!r.pathways.every(k=>own(l.pathways,k))||typeof r.awake!=='boolean'||r.realm!==undefined&&(!l.mc01||!int(r.realm,1,24)))throw Error('invalid martial access');}
  for(const t of Object.values(s.targets))if(own(t,'martial')){
   const p=t.martial,l=s.martialLaws?.[p?.law];if(!only(p,['law','kind','seconds','cost','dc','vitalCost','effort','subject'])||!own(s.martialLaws,p.law)||!kinds.includes(p.kind)||!int(p.seconds,1)||!int(p.cost)||!int(p.dc,1,1000)||!int(p.vitalCost)||['nativePractice','nativeChallenge','travel','healthCare','social','context','profession','goods','organisation','political','estate','ascension'].some(k=>own(t,k)))throw Error('invalid martial target');
@@ -61,7 +62,7 @@ export function registerMartial(s,inputs){
 export function prepareMartial(s,q,t){
  const p=t.martial,m=s.martial?.[q.actorId],a=q.actorId;if(!m||m.law!==p.law)return {reason:'martial-law'};
  const l=lawFor(s,a),b=bonuses(s,a,l),[learning,control]=profile(s,a);let gain=0;
- const mc=prepareMC01(l,m,p);if(mc?.reason)return mc;
+ const mc=prepareMC01(s,a,l,m,p);if(mc?.reason)return mc;
  if(deepKinds.includes(p.kind)){const d=prepareDepth(s,m,p,learning+b.learning,a);if(d.reason)return d;gain=d.gain;}
  if(highKinds.includes(p.kind)){const h=prepareHigh(s,a,m,p);if(h.reason)return h;}
  switch(p.kind){
@@ -79,7 +80,7 @@ export function prepareMartial(s,q,t){
 }
 export function applyMartial(s,q,{p,gain},success){
  const a=q.actorId,m=s.martial[a],before=m.vital;m.vital-=p.vitalCost;
- if(success&&mcKinds.includes(p.kind))applyMC01(m,p);
+ if(success&&mcKinds.includes(p.kind))applyMC01(s,a,lawFor(s,a),m,p);
  if(success&&highKinds.includes(p.kind))applyHigh(s,a,m,p);
  if(success&&deepKinds.includes(p.kind))applyDepth(m,p,gain);
  if(success)switch(p.kind){case 'condition':m.training[p.subject]+=gain;break;case 'prove':m.proofs.push(p.subject);s.actors[a].living=advanceHealth(s.actors[a].living,s.actors[a].living.health.maxHp+lawFor(s,a).healthGains[p.subject]);break;case 'awaken-vital':m.awake=true;break;case 'open-pathway':m.open.push(p.subject);break;case 'circulate':m.vital+=gain;break;case 'awaken-trait':trait(s,a,p.subject).expression='expressed';break;case 'assess':m.assessed=true;break;}

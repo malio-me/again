@@ -1,3 +1,4 @@
+import {bodyProtection} from './martial-embodiment.mjs';
 import {prepareHighUse,shieldPhysical} from './martial-high.mjs';
 import {prepareTechniqueUse,applyTechniqueUse} from './martial-depth.mjs';
 import {martialIntent,validateMartial,prepareMartial,applyMartial,martialView,prepareMartialAccess} from './martial.mjs';
@@ -81,8 +82,10 @@ export function resolve(s,q,principal) {
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
  const cultivation=martial?applyMartial(n,q,martial,success):null;
  const techniqueUse=technique?applyTechniqueUse(n,q,technique):null;
- const shielding=physical?shieldPhysical(n,q.actorId,t,physical,success):null;
+ const body=physical?bodyProtection(n,q.actorId,t,physical,success):null;
+ const shielding=physical?shieldPhysical(n,q.actorId,t,body.plan,success):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],shielding.plan,success):null;
+ if(health&&body?.absorbed)health.bodyAbsorbed=body.absorbed;
  if(health&&shielding?.absorbed)health.qiAbsorbed=shielding.absorbed;
  const interaction=social?applyInteraction(n,q,social):null;
  const movement=travel?{from:a.location,to:travel.to}:null;

@@ -39,3 +39,22 @@ Prior assistant design discussion 2026-11-27 20:13:53, recovered via personal co
 Arcane discussion (2026-11-27 20:07:08): 21 Circles; Sovereign Manifestations (Release, Domain, World), Personal Law, Supreme inheritances and Heavenly Birth Apparitions. Ordered titles and exact numerical structural requirements not recovered. Runic requirements register specifies 144 root glyphs, 64 modifiers, native grammar, 16 Orders, material properties, energy cores and Architectural Authority; exact glyph catalogue and ladder not recovered. DA-01 uses the 473-position lattice and approved nineteen-stage backbone (F-04); see CON-17 extracted record for the mapping of original capabilities. A-CON-04 extracted record preserves the 17 Genesis Stages, Genesis Matrix (602 conventional positions), 16 Divine Ranks, Divine Firmament (1179 positions), grouped potential, Supreme candidates, DEU/DP distinction and related rules. The latter record explicitly identifies itself as authorized reconstruction, not the original. Preserve F-05–F-07 approvals, not every numerical proposal as fixed canon. Covenant and Mysticism exact ordered stages and detailed requirements remain unresolved.
 
 Next native-system development must use these recovered expanded structures, mark any additional authorized reconstruction explicitly and not silently return to the older abbreviated ladders.
+
+## MC-01 supplemental benchmark recovery and embodiment implementation
+
+Recovered from the prior MC-01 discussion (2026-11-27 20:11:27) via personal context. These are reference anatomy ranges and associated structural descriptions, not a recovered complete transition specification:
+
+| Realm | Meridians | Vital Gates | Structure |
+|---|---:|---:|---|
+| 14 Physique Integration | 144–168 | 240–276 | Vital Furnace |
+| 15 Golden Body | 156–180 | 264–300 | Integrated core |
+| 16 External Force | 168–192 | 276–312 | External circulation |
+| 17 Martial Intent | 180–204 | 288–324 | Intent chamber |
+| 18 Intent Manifestation | 192–210 | 300–336 | Intent palace |
+| 19 Martial Domain | 198–216 | 312–348 | Domain integration |
+| 20 Martial Soul | 204–216 | 324–354 | Intent nucleus |
+| 21 Heavenly Physique | 210–216 | 336–360 | Transformed architecture |
+| 22 Martial Sovereignty | 216 | 348–360 | Sovereign integration |
+| 23 Worldborne Body | 216+ | 360+ | Realm-adapted architecture |
+
+Realm 24's benchmark and the full early-realm table remain unrecovered. New optional MC-01 embodiment rules implement realms 14–18 using the lower bounds as candidate prerequisites, never the upper bounds as caps. Paid sequential capability demonstrations, middle/upper chamber prerequisites, HP/reserve increase, kinetic damage resistance and separate technique requirements are new provisional engineering decisions. No original benchmark costs, force/velocity scaling or full personal law mechanics are claimed recovered. Techniques use contextual applications, not direct opponent damage or autonomous fields. Prior prototype aura/intent/physique definitions are preserved for existing laws, excluded from embodiment laws to avoid incompatible ordering and duplicate growth; a native compatible aura and full combat effects still need integration. Test fixtures seed large opened-anatomy sets solely to isolate higher transitions, not through a gameplay authoring bypass. No campaign migration.
