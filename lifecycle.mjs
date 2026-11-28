@@ -1,3 +1,4 @@
+import {inheritableRunes,inheritRunes} from './runic-industry.mjs';
 // Life history is separate from HP and from any future divine identity.
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -41,19 +42,20 @@ export function prepareEstate(s,q,t){
   const b=s.economy?.balances,m=s.goods?.stocks,coins=count(b,p.owner),items=own(m,p.owner)?m[p.owner]:{};
   if(coins&&(!own(b,q.actorId)||b[q.actorId]>Number.MAX_SAFE_INTEGER-coins))return {reason:'estate-capacity'};
   if(Object.keys(items).length&&(!own(m,q.actorId)||Object.entries(items).some(([k,v])=>count(m[q.actorId],k)>Number.MAX_SAFE_INTEGER-v)))return {reason:'estate-capacity'};
-  return {p,coins,items,action:{cost:p.cost,seconds:p.seconds,dc:0}};
+  return {p,coins,items,runes:inheritableRunes(s,p.owner),action:{cost:p.cost,seconds:p.seconds,dc:0}};
  }
  return {p,action:{cost:p.cost,seconds:p.seconds,dc:0}};
 }
-export function applyEstate(s,q,{p,coins=0,items={}}){
+export function applyEstate(s,q,{p,coins=0,items={},runes=[]}){
  const l=s.lifecycles[p.owner];s.targets[q.targetId].estate.uses--;
  if(p.kind==='bequeath')l.will={beneficiary:p.beneficiary,revision:s.revision};
  else{
   if(coins){s.economy.balances[p.owner]=0;s.economy.balances[q.actorId]+=coins;}
   if(Object.keys(items).length){const m=s.goods.stocks[q.actorId];for(const [k,v] of Object.entries(items))m[k]=count(m,k)+v;s.goods.stocks[p.owner]={};}
+  inheritRunes(s,q.actorId,runes);
   l.settlement={beneficiary:q.actorId,revision:s.revision};
  }
- return {kind:p.kind,owner:p.owner,beneficiary:p.beneficiary,coins,items:{...items}};
+ return {kind:p.kind,owner:p.owner,beneficiary:p.beneficiary,coins,items:{...items},...(runes.length?{runes:[...runes]}:{})};
 }
 export function lifecycleView(s,a){
  const l=s.lifecycles?.[a];if(!l)return {};
