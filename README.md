@@ -149,3 +149,9 @@ Family-specific laws can use a certain transmission or an integer chance in basi
 Heaven's Unbroken Body has a configurable reconstructed structural integrity gift: paid timed activation prevents one classified kinetic injury within a configured damage limit, without reducing HP damage or preventing death. Failed activation spends force; expiry and other damage classes bypass it. Exact original probabilities, manifestation text, ward calibration and the remaining six named martial Supreme mechanics are unrecovered or unfinished. No campaign migration.
 
 Local suite: 277 passing tests (9 new tests).
+
+## Six further Supreme martial capability foundations
+
+The remaining recovered Supreme names now have distinct optional reconstructed gifts. Primordial Heavenly War Body converts bounded surviving kinetic HP loss into Vital Force once per paid activation; World-Bearing Titan Body enables explicit load-gated contextual actions; Eyes of the Martial Origin enable resolution of analyses based on known observations, with no automatic knowledge; Void Emperor Physique manifests finite magical absorption; Myriad Weapon Sovereign Constitution transfers practice once from a compatible proven technique without skipping knowledge or demonstration; Primordial Adaptive War Body attunes to a survived environmental or spiritual exposure, then resists that class until expiry. All use the existing constitution, Vital Force, health, knowledge, action and chronology owners. No campaign migration or assertion of recovered original numerical specifications. Load values and hazard classes are coarse; no full equipment, combat, physical force, technique observation or autonomous adaptation simulation. All ten recovered names now have tested configurable capability examples, not complete production definitions.
+
+Local suite: 285 passing tests (8 new tests).

@@ -1,3 +1,4 @@
+import {weaponTransfer} from './martial-supreme.mjs';
 import {apexStudyAllowed,apexUse} from './martial-apex.mjs';
 import {embodimentStudyAllowed,embodimentUseAllowed} from './martial-embodiment.mjs';
 // Advanced martial anatomy and techniques build on the existing Vital Force owner.
@@ -40,15 +41,15 @@ export function validateDepthTarget(s,p,l){
  else{const t=tech(s,p.subject,p.law);if(!t||p.vitalCost!==t.vitalCost||(p.kind==='study-technique'?!int(p.effort,1,100):own(p,'effort')))throw Error('invalid technique target');}
 }
 export function prepareDepth(s,m,p,learning,a){
- const d=m.depth??empty(),l=s.martialLaws[m.law];let gain=0;
+ const d=m.depth??empty(),l=s.martialLaws[m.law];let gain=0,transfer=null;
  if(!m.awake)return {reason:'martial-capability'};
  if(p.kind==='refine-pathway'){if(!m.open.includes(p.subject))return {reason:'martial-capability'};gain=Math.min(l.depth.refinement[p.subject]-(d.refined[p.subject]??0),p.effort*learning);if(!gain)return {reason:'benchmark-ready'};}
  else if(p.kind==='form-dantian'){if(d.sea||!l.depth.dantian.requires.every(k=>d.refined[k]===l.depth.refinement[k]))return {reason:'martial-capability'};}
  else{const t=tech(s,p.subject,m.law),v=d.techniques[p.subject];if(!eligible(m,t)||!embodimentStudyAllowed(l,m,p.subject)||!apexStudyAllowed(l,m,p.subject)||t.knowledge&&!s.actors[a].knowledge.includes(t.knowledge))return {reason:'martial-capability'};
-  if(p.kind==='study-technique'){gain=Math.min(t.benchmark-(v?.practice??0),p.effort*learning);if(!gain)return {reason:'benchmark-ready'};}
+  if(p.kind==='study-technique'){transfer=weaponTransfer(s,a,p.subject,p.seconds);gain=Math.min(t.benchmark-(v?.practice??0),p.effort*learning+(transfer?.practice??0));if(!gain)return {reason:'benchmark-ready'};}
   if(p.kind==='prove-technique'&&(v?.practice!==t.benchmark||v.proven))return {reason:'martial-capability'};
  }
- return {gain};
+ return {gain,transfer};
 }
 export function applyDepth(m,p,gain){const d=m.depth??=empty();if(p.kind==='refine-pathway')d.refined[p.subject]=(d.refined[p.subject]??0)+gain;else if(p.kind==='form-dantian')d.sea=true;else if(p.kind==='study-technique'){const v=d.techniques[p.subject]??={practice:0,proven:false};v.practice+=gain;}else if(p.kind==='prove-technique')d.techniques[p.subject].proven=true;}
 export function prepareTechniqueUse(s,q,t){

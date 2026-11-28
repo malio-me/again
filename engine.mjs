@@ -1,9 +1,10 @@
+import {supremeProtection,supremeAfter} from './martial-supreme.mjs';
 import {integrityProtection} from './martial-identity.mjs';
 import {apexProtection} from './martial-apex.mjs';
 import {bodyProtection} from './martial-embodiment.mjs';
 import {prepareHighUse,shieldPhysical} from './martial-high.mjs';
 import {prepareTechniqueUse,applyTechniqueUse} from './martial-depth.mjs';
-import {martialIntent,validateMartial,prepareMartial,applyMartial,martialView,prepareMartialAccess} from './martial.mjs';
+import {martialCapacity,martialIntent,validateMartial,prepareMartial,applyMartial,martialView,prepareMartialAccess} from './martial.mjs';
 import {validateImmersion,calendarAllows,reflect,immersionView} from './immersion.mjs';
 import {validateBackgrounds,backgroundView} from './character-history.mjs';
 import {divineIntents,validateDivinities,prepareAscension,applyAscension,divineView} from './divine-identity.mjs';
@@ -87,8 +88,11 @@ export function resolve(s,q,principal) {
  const body=physical?bodyProtection(n,q.actorId,t,physical,success):null;
  const apex=physical?apexProtection(n,q.actorId,t,body.plan,success):null;
  const shielding=physical?shieldPhysical(n,q.actorId,t,apex.plan,success):null;
- const integrity=physical?integrityProtection(n,q.actorId,t,shielding.plan,success):null;
+ const supreme=physical?supremeProtection(n,q.actorId,t,shielding.plan,success):null;
+ const integrity=physical?integrityProtection(n,q.actorId,t,supreme.plan,success):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],integrity.plan,success):null;
+ if(health&&supreme?.absorbed)health.supremeProtection=supreme.effects;
+ if(physical&&n.martial?.[q.actorId]){const reactions=supremeAfter(n,q.actorId,t,integrity.plan,success,health,martialCapacity(n,q.actorId));if(reactions.length)health.supremeReactions=reactions;}
  if(health&&integrity?.constitution)health.injuryPreventedBy=integrity.constitution;
  if(health&&apex?.absorbed)health.apexAbsorbed=apex.absorbed;
  if(health&&body?.absorbed)health.bodyAbsorbed=body.absorbed;
