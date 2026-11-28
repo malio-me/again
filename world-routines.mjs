@@ -29,12 +29,8 @@ export function targetLocation(s,t){return t.social?s.actors[t.social.npc].locat
 export function opportunityIntent(t,intent){return t.opportunity.intent===intent||t.opportunity.intent==='treat'&&intent==='request-care';}
 export function opportunityAvailable(s,a,t){const o=t.opportunity;return !!o&&o.uses>0&&s.time>=o.opensAt&&s.time<o.closesAt&&a.knowledge.includes(o.knowledge);}
 export function opportunityGoals(s,a){return Object.entries(s.targets).filter(([id,t])=>opportunityAvailable(s,a,t)&&!a.agency.goals.some(g=>g.targetId===id&&g.intent===t.opportunity.intent)).map(([targetId,t])=>({id:targetId,source:'opportunity',targetId,intent:t.opportunity.intent,motive:t.opportunity.motive,priority:t.opportunity.priority,repeat:true,done:false}));}
-export function prepareTravel(a,t){
- const r=t.travel;if(!r)return {reason:'unsupported'};
- if(r.knowledge&&!a.knowledge.includes(r.knowledge))return {reason:'route-unknown'};
- if(a.living?.health.hp===0||r.requires?.length&&(!a.living||a.living.health.injuries.some(i=>i.blocks?.some(k=>r.requires.includes(k)))))return {reason:'physical-capability'};
- return {to:r.to,action:{cost:r.cost,seconds:r.seconds,dc:0}};
-}
+import {prepareTravel} from './travel-law.mjs';
+export {prepareTravel};
 // Reverse shortest-time distances over known, presently affordable routes.
 // Every executed leg is independently checked again; no speculative movement.
 export function routeToward(s,a,destination){
