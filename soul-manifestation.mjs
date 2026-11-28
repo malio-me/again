@@ -1,3 +1,4 @@
+import {apexAuthority} from './soul-apex.mjs';
 // SC-01 candidate manifestations: local presences share one actor, resource pool and clock.
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -11,7 +12,7 @@ export function validateManifestationLaw(l){const d=l.manifestation;if(d===undef
 const active=(s,a,p,seconds=0)=>!!p&&p.location===s.actors[a].location&&p.until>s.time&&p.until-s.time>=seconds;
 const anchor=(m,k)=>typeof k==='string'&&k.startsWith('anchor-')&&m.open.includes(k);
 export function manifestationEvidence(m,i){return m.manifestations?.trials.includes(manifestationStages[i])===true;}
-export function validateManifestationState(s,a,l,m){const d=m.manifestations,r=m.proofs.length;if(d===undefined){if(r>8||m.authority!==0)throw Error('missing soul manifestation');return;}if(!l.manifestation||!m.open.includes('veil-1')||!only(d,['trials','projection','incarnation','split','domain'])||!Array.isArray(d.trials)||!d.trials.length||d.trials.length>4||!d.trials.every((k,i)=>k===manifestationStages[i]&&r>=8+i)||m.authority!==(r>=12?l.manifestation.authority:0))throw Error('invalid soul manifestation state');
+export function validateManifestationState(s,a,l,m){const d=m.manifestations,r=m.proofs.length;if(d===undefined){if(r>8||m.authority!==0)throw Error('missing soul manifestation');return;}if(!l.manifestation||!m.open.includes('veil-1')||!only(d,['trials','projection','incarnation','split','domain'])||!Array.isArray(d.trials)||!d.trials.length||d.trials.length>4||!d.trials.every((k,i)=>k===manifestationStages[i]&&r>=8+i)||m.authority!==apexAuthority(l,m))throw Error('invalid soul manifestation state');
  for(const [i,k] of ['projection','incarnation','split','domain'].entries()){const p=d[k];if(p===undefined){if(d.trials.length>i)throw Error('missing soul presence');continue;}if(d.trials.length<=i||!only(p,i===3?['location','until']:['location','until','anchor'])||!id(p.location)||!Number.isSafeInteger(p.until)||p.until<1||p.until-s.time>l.manifestation.duration||i<3&&!anchor(m,p.anchor))throw Error('invalid soul presence');}}
 export function validateManifestationTarget(l,p){const i=manifestationKinds.indexOf(p.kind);if(!l.manifestation||p.su!==l.manifestation.costs[i]||(i===3?own(p,'subject'):typeof p.subject!=='string'||!/^anchor-(?:[1-9]|[1-9][0-9]|1[0-3][0-9]|14[0-4])$/.test(p.subject)))throw Error('invalid soul manifestation target');}
 export function prepareManifestation(s,a,l,m,p){const i=manifestationKinds.indexOf(p.kind),d=m.manifestations??{},k=['projection','incarnation','split','domain'][i],bad={reason:'soul-capability'},r=m.proofs.length;

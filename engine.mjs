@@ -1,3 +1,4 @@
+import {retainSoul,disembodiedAction,remoteSoulAction} from './soul-apex.mjs';
 import {soulIntent,validateSoul,prepareSoul,applySoul,prepareSoulAccess,applySoulAccess,soulAfter,soulView} from './soul.mjs';
 import {inheritanceView} from './inheritance.mjs';
 import {heritageProtection} from './martial-heritage.mjs';
@@ -116,7 +117,8 @@ export function resolve(s,q,principal) {
  const legacy=estate?applyEstate(n,q,estate):null;
  const divine=ascension?applyAscension(n,q,ascension):null;
  const death=recordDeath(n,q.actorId,q.targetId,health);
- const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(discovery?{discovery}:{}),...(inventory?{inventory}:{}),...(institution?{institution}:{}),...(political?{political}:{}),...(legacy?{legacy}:{}),...(death?{death}:{}),...(divine?{divine}:{}),...(cultivation?{cultivation}:{}),...(soulCultivation?{soulCultivation}:{}),...(soulUse?{soulUse}:{}),...(techniqueUse?{techniqueUse}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
+ const survivingSoul=retainSoul(n,q.actorId,death);
+ const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(discovery?{discovery}:{}),...(inventory?{inventory}:{}),...(institution?{institution}:{}),...(political?{political}:{}),...(legacy?{legacy}:{}),...(death?{death}:{}),...(survivingSoul?{survivingSoul}:{}),...(divine?{divine}:{}),...(cultivation?{cultivation}:{}),...(soulCultivation?{soulCultivation}:{}),...(soulUse?{soulUse}:{}),...(techniqueUse?{techniqueUse}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
  if(affiliation&&q.intent!=='request-care'&&achieved(result))result.affiliation=applyAffiliation(n,q.actorId,affiliation);
  if(t.opportunity&&q.intent===t.opportunity.intent&&achieved(result))n.targets[q.targetId].opportunity.uses--;
  if(goal)finishGoal(n,q.actorId,goal,q.targetId,q.intent,result,traveling);
@@ -149,9 +151,10 @@ function planAction(s,q,principal){
  const challengeIntent=['demonstrate','awaken'].includes(q.intent),careIntent=['rest','treat'].includes(q.intent),socialIntent=['interact','request-care'].includes(q.intent),moveIntent=q.intent==='move',professionIntent=['work','qualify','apprentice'].includes(q.intent),contextIntent=q.intent==='attempt',goodsIntent=['craft','buy','sell','gather'].includes(q.intent),organisationIntent=['join','leave','appoint','contribute','withdraw'].includes(q.intent),politicsIntent=politicalIntents.includes(q.intent),estateIntent=estateIntents.includes(q.intent),ascensionIntent=divineIntents.includes(q.intent),martialAction=q.intent===martialIntent,soulAction=q.intent===soulIntent;
  if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!contextIntent&&!goodsIntent&&!organisationIntent&&!politicsIntent&&!estateIntent&&!ascensionIntent&&!martialAction&&!soulAction)) return fail('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId];
- if(a.location!==targetLocation(s,t)) return fail('access');
- if(deceased(s,q.actorId)&&!ascensionIntent)return fail('deceased');
- if(a.living?.health.hp===0&&!(ascensionIntent&&deceased(s,q.actorId)))return fail('incapacitated');
+ const remoteSoul=remoteSoulAction(s,q,t),disembodied=disembodiedAction(s,q,t);
+ if(a.location!==targetLocation(s,t)&&!remoteSoul) return fail('access');
+ if(deceased(s,q.actorId)&&!ascensionIntent&&!disembodied)return fail('deceased');
+ if(a.living?.health.hp===0&&!(ascensionIntent&&deceased(s,q.actorId))&&!disembodied)return fail('incapacitated');
  if(!!t.ascension!==ascensionIntent)return fail('unsupported');
  const ascension=ascensionIntent?prepareAscension(s,q,t):null;if(ascension?.reason)return fail(ascension.reason);
  if(!!t.estate!==estateIntent)return fail('unsupported');
@@ -210,7 +213,7 @@ function selectNpc(s,q,principal){
  for(const goal of rankedGoals(s,q.actorId)){
   const t=s.targets[goal.targetId],destination=targetLocation(s,t);
   if(t.opportunity&&(!opportunityAvailable(s,a,t)||!opportunityIntent(t,goal.intent)))continue;
-  const remote=destination!==a.location;
+  const remote=destination!==a.location&&!remoteSoulAction(s,{...q,intent:goal.intent},t);
   const hypothetical=remote?{...s,actors:{...s.actors,[q.actorId]:{...a,location:destination}}}:s;
   let intent=goal.intent,selected={...q,intent,targetId:goal.targetId},planned=planAction(hypothetical,selected,principal);
   if(intent==='treat'&&planned.reason==='patient-consent-required'){
