@@ -1,3 +1,4 @@
+import {architectureTechniqueCost} from './martial-architecture.mjs';
 import {weaponTransfer} from './martial-supreme.mjs';
 import {apexStudyAllowed,apexUse} from './martial-apex.mjs';
 import {embodimentStudyAllowed,embodimentUseAllowed} from './martial-embodiment.mjs';
@@ -56,6 +57,6 @@ export function prepareTechniqueUse(s,q,t){
  const u=t.martialUse;if(!u)return null;const m=s.martial?.[q.actorId],x=tech(s,u.technique,u.law);
  if(!m||m.law!==u.law||!m.depth?.techniques[u.technique]?.proven||!eligible(m,x)||!embodimentUseAllowed(s.martialLaws[m.law],m,u.technique,u.application))return {reason:'technique-capability'};
  const apex=apexUse(s,q.actorId,s.martialLaws[m.law],m,u,t.context.seconds);if(apex.reason)return apex;
- if(m.vital<x.vitalCost)return {reason:'vital-force'};return {technique:u.technique,cost:x.vitalCost,modifier:x.modifier+apex.modifier};
+ const cost=architectureTechniqueCost(s.martialLaws[m.law],m,u.application,x.vitalCost);if(m.vital<cost)return {reason:'vital-force'};return {technique:u.technique,cost,modifier:x.modifier+apex.modifier};
 }
 export function applyTechniqueUse(s,q,p){s.martial[q.actorId].vital-=p.cost;return {...(p.intent?{intent:p.intent}:{technique:p.technique}),vitalDelta:-p.cost,modifier:p.modifier};}
