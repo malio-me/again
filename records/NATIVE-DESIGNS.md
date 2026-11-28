@@ -190,3 +190,7 @@ Optional enterprise law separates fixed artifact title from accepted institution
 ## RA-01 advanced infrastructure
 
 Optional institutional infrastructure: finite prepaid service units with explicit expiration, public local availability, shared action consumption and conserved tariffs. Directed local donor or proven known realm links support bounded same-organisation energy distribution with transmission loss and integrity wear. Actual crafting/context actions own service effects; no automatic environmental or population effects. No campaign migration.
+
+## RA-01 coordinated grand formations
+
+Optional grand formation law: three to five connected proven institutional nodes with mutually exclusive membership, finite assembly materials, native engineer mastery, time-limited activation, live resource checks, and joint maintenance. Territorial wards protect specifically tagged local physical hazards through shared health resolution, while engineering formations assist tagged ordinary tasks. Historical title, native evidence and existing action ownership remain unchanged. No automatic siege or settlement simulation.
