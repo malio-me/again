@@ -186,3 +186,7 @@ Provisional opt-in industry law adds bounded recipe authorization to proven comm
 ## RA-01 institutional production networks
 
 Optional enterprise law separates fixed artifact title from accepted institutional operating rights. Existing role permissions, credentials, treasury, per-site goods stock, finite charge and independent actions support paid production, maintenance, trade and same-organisation freight using actual travel. Closure requires empty stock. No change to historical maker proof or native progression; no campaign migration.
+
+## RA-01 advanced infrastructure
+
+Optional institutional infrastructure: finite prepaid service units with explicit expiration, public local availability, shared action consumption and conserved tariffs. Directed local donor or proven known realm links support bounded same-organisation energy distribution with transmission loss and integrity wear. Actual crafting/context actions own service effects; no automatic environmental or population effects. No campaign migration.
