@@ -1,3 +1,4 @@
+import {retainOrigin,remoteOrigin,survivingOrigin} from './soul-origin.mjs';
 // SC-01 candidate apex mechanics. One identity, one chronology; body death remains final.
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -31,12 +32,12 @@ export function prepareApex(s,a,l,m,p){const i=apexKinds.indexOf(p.kind),r=rank(
  return null;}
 export function applyApex(s,a,l,m,p,success){const i=apexKinds.indexOf(p.kind);if(i===6){m.essence-=l.apex.repairEssence;if(success){m.integrity=Math.min(100,m.integrity+l.apex.repair);m.consciousness=Math.min(m.integrity,m.consciousness+l.apex.repair);}return;}if(!success)return;const d=m.apex??={trials:[]};d.trials.push(apexStages[i]);if(i===1)d.anchor=s.actors[a].location;if(i===3)d.world=s.actors[a].location;if(i===4)d.astral={origin:s.actors[a].location,fact:p.subject};}
 // Death is recorded first. Survival does not alter HP, inheritance, or mortal identity.
-export function retainSoul(s,a,death){const m=s.souls?.[a],l=s.soulLaws?.[m?.law];if(!death||!l?.apex||rank(m)<14||m.apex.anchor!==s.actors[a].location||m.su<l.apex.survivalCost||!m.coherence||!m.integrity||!m.consciousness||linked(s,a))return null;m.su-=l.apex.survivalCost;m.apex.survival={revision:death.revision,location:m.apex.anchor};return {location:m.apex.anchor,suDelta:-l.apex.survivalCost};}
+export function retainSoul(s,a,death){const m=s.souls?.[a],l=s.soulLaws?.[m?.law];if(!death||!l?.apex||rank(m)<14||m.apex.anchor!==s.actors[a].location||m.su<l.apex.survivalCost||!m.coherence||!m.integrity||!m.consciousness||linked(s,a))return retainOrigin(s,a,death);m.su-=l.apex.survivalCost;m.apex.survival={revision:death.revision,location:m.apex.anchor};return {location:m.apex.anchor,suDelta:-l.apex.survivalCost};}
 const surviving=(s,a,m)=>!!m?.apex?.survival&&!!s.lifecycles?.[a]?.death&&!linked(s,a)&&m.coherence>0&&m.integrity>0&&m.consciousness>0;
 const pure=t=>only(t,['location','progress','context','soulAccess'])&&t.context?.cost===0&&t.context.requiresKnowledge?.length>0&&t.context.successFacts?.length>0;
 export function validateApexAccess(l,r,t){const mins={disembodied:14,world:16,astral:17,primordial:18};if(!own(mins,r.form))return false;const min=mins[r.form];if(!l.apex||r.minimum<min||(['disembodied','astral'].includes(r.form)&&!pure(t)))throw Error('invalid apex soul access');return true;}
-export function disembodiedAction(s,q,t){return q.intent==='attempt'&&t.soulAccess?.form==='disembodied'&&pure(t)&&surviving(s,q.actorId,s.souls?.[q.actorId]);}
-export function remoteSoulAction(s,q,t){const m=s.souls?.[q.actorId];return q.intent==='attempt'&&t.soulAccess?.form==='astral'&&pure(t)&&m?.apex?.astral?.origin===s.actors[q.actorId].location&&m.apex.world===t.location&&rank(m)>=17&&!s.lifecycles?.[q.actorId]?.death;}
+export function disembodiedAction(s,q,t){return survivingOrigin(s,q,t)||q.intent==='attempt'&&t.soulAccess?.form==='disembodied'&&pure(t)&&surviving(s,q.actorId,s.souls?.[q.actorId]);}
+export function remoteSoulAction(s,q,t){const m=s.souls?.[q.actorId];return remoteOrigin(s,q,t)||q.intent==='attempt'&&t.soulAccess?.form==='astral'&&pure(t)&&m?.apex?.astral?.origin===s.actors[q.actorId].location&&m.apex.world===t.location&&rank(m)>=17&&!s.lifecycles?.[q.actorId]?.death;}
 export function apexAccess(s,a,m,r,t){const d=m.apex;switch(r.form){case 'disembodied':return surviving(s,a,m)?{modifier:0}:{reason:'soul-capability'};case 'world':return d?.world===s.actors[a].location?{modifier:m.authority}:{reason:'soul-capability'};case 'astral':return remoteSoulAction(s,{intent:'attempt',actorId:a},t)?{modifier:0}:{reason:'soul-capability'};case 'primordial':return {modifier:m.authority};default:return null;}}
 export function resistSoulLoss(l,m,damage){if(!l.apex||rank(m)<18)return 0;const n=Math.min(damage,m.su,l.apex.resistance);m.su-=n;return n;}
 export function apexView(s,a,m){const d=m.apex;if(!d)return {};return {apex:{...(d.anchor?{existenceAnchor:d.anchor}:{}),...(d.world?{world:d.world}:{}),...(d.astral?{astral:{...d.astral}}:{}),...(d.survival?{surviving:surviving(s,a,m)}:{})}};}
