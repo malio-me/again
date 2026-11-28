@@ -35,6 +35,7 @@ export function prepareIndustry(s,q,t,l,metrics){
  const plan={p,consume:[],action:{cost:0,seconds:p.seconds,dc:p.dc},modifier:0};
  const owner=v.owner,master=s.runic?.[v.creator],here=s.actors[owner]?.location===t.location;
  if(productionKinds.includes(k)){
+  if(v.enterprise)return {reason:'enterprise-access'};
   if(z.site.portable||z.site.location!==t.location||!v.proven||!v.apex?.construct||master?.law!==p.law||master.order<13)return bad;
   if(k==='revoke-production')return a===owner&&v.production?{...plan,action:{...plan.action,dc:0}}:bad;
   if(!live(s,owner)||!v.integrity)return bad;
