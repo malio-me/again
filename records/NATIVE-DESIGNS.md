@@ -182,3 +182,7 @@ Seven existing Legendary, Heavenly and Divine identities receive two paid stages
 ## RA-01 industrial production and artifact property
 
 Provisional opt-in industry law adds bounded recipe authorization to proven commissioned fixed constructs. Owner or independent authorized operator selects a batch through the shared transaction, using the operator's existing inventory, profession credentials, time and prepaid construct charge. Recipe inputs, reusable tools, failure outputs and overflow share ordinary crafting rules. Portable sale offers and exact independent acceptance use the existing ledger; cancellation and estate settlement preserve artifact identity and maker proof. No new actor, automatic production, fixed-property transfer or campaign migration.
+
+## RA-01 institutional production networks
+
+Optional enterprise law separates fixed artifact title from accepted institutional operating rights. Existing role permissions, credentials, treasury, per-site goods stock, finite charge and independent actions support paid production, maintenance, trade and same-organisation freight using actual travel. Closure requires empty stock. No change to historical maker proof or native progression; no campaign migration.
