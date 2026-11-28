@@ -1,3 +1,4 @@
+import {validateHeritageTrait} from './martial-heritage.mjs';
 import {validateSupremeAccess,supremeAccess,consumeTransfer} from './martial-supreme.mjs';
 import {validateIdentityLaw,validateIdentityActor,enrollAptitudes,aptitudeGrade,activeFunctions,circulationBonus,validateGiftTarget,prepareGift,applyGift,giftReserve,identityView} from './martial-identity.mjs';
 import {validateApexTechniques,validateApexWorld} from './martial-apex.mjs';
@@ -20,13 +21,14 @@ const grade=(s,a)=>s.actors[a].living.development?.potential.find(g=>g.disciplin
 const profile=(s,a)=>profiles[grade(s,a)]??profiles.F;
 const trait=(s,a,k)=>s.actors[a].living.development?.constitutions.find(c=>c.id===k&&c.nativeLaw==='martial-v1');
 const lawFor=(s,a)=>s.martialLaws[s.martial[a].law];
-const bonuses=(s,a,law)=>Object.entries(law.traits).filter(([k])=>trait(s,a,k)?.expression==='expressed').reduce((b,[,v])=>({learning:b.learning+v.learning,control:b.control+v.control,reserve:b.reserve+v.reserve}),{learning:0,control:0,reserve:0});
+const bonuses=(s,a,law,p)=>Object.entries(law.traits).filter(([k])=>trait(s,a,k)?.expression==='expressed').reduce((b,[,v])=>({learning:b.learning+v.learning+(v.specialties?.[p?.kind]?.learning??0),control:b.control+v.control+(v.specialties?.[p?.kind]?.control??0),reserve:b.reserve+v.reserve}),{learning:0,control:0,reserve:0});
 export const martialCapacity=(s,a,m=s.martial[a])=>m.awake?lawFor(s,a).baseReserve+m.open.reduce((n,k)=>n+lawFor(s,a).pathways[k].capacity,0)+bonuses(s,a,lawFor(s,a)).reserve+seaReserve(lawFor(s,a),m)+highReserve(s,m)+mcReserve(lawFor(s,a),m)+giftReserve(lawFor(s,a),m):0;
 const kinds=['condition','prove','awaken-vital','open-pathway','circulate','reinforce','awaken-trait','assess','express-gift',...deepKinds,...highKinds,...mcKinds];
 export const martialIntent='cultivate-martial';
 function validateLaw(l){
- if(!only(l,['name','benchmarks','healthGains','baseReserve','pathways','traits','depth','mc01','aptitudes','anatomyFunctions'])||typeof l.name!=='string'||!l.name.trim()||!only(l.benchmarks,tissues)||!tissues.every(k=>int(l.benchmarks[k],1))||!only(l.healthGains,tissues)||!tissues.every(k=>int(l.healthGains[k]))||!int(l.baseReserve,1)||!rec(l.pathways)||!rec(l.traits)||Object.keys(l.pathways).length>1000||Object.keys(l.traits).length>100)throw Error('invalid martial law');
- for(const [k,r] of Object.entries(l.traits))if(!id(k)||!only(r,['learning','control','reserve','requires','gift'])||!int(r.learning,0,100)||!int(r.control,0,100)||!int(r.reserve)||!ids(r.requires)||!r.requires.every(x=>tissues.includes(x)))throw Error('invalid martial trait');
+ if(!only(l,['name','benchmarks','healthGains','baseReserve','pathways','traits','depth','mc01','aptitudes','anatomyFunctions'])||typeof l.name!=='string'||!l.name.trim()||!only(l.benchmarks,tissues)||!tissues.every(k=>int(l.benchmarks[k],1))||!only(l.healthGains,tissues)||!tissues.every(k=>int(l.healthGains[k]))||!int(l.baseReserve,1)||!rec(l.pathways)||!rec(l.traits)||Object.keys(l.pathways).length>1000||Object.keys(l.traits).length>4096)throw Error('invalid martial law');
+ for(const [k,r] of Object.entries(l.traits))if(!id(k)||!only(r,['learning','control','reserve','requires','gift','specialties','resistance'])||!int(r.learning,0,100)||!int(r.control,0,100)||!int(r.reserve)||!ids(r.requires)||!r.requires.every(x=>tissues.includes(x)))throw Error('invalid martial trait');
+ for(const r of Object.values(l.traits))validateHeritageTrait(r);
  for(const [k,p] of Object.entries(l.pathways))if(!id(k)||!only(p,['requires','capacity','trait'])||!ids(p.requires)||!p.requires.every(x=>own(l.pathways,x))||!int(p.capacity,1)||p.trait!==undefined&&!own(l.traits,p.trait))throw Error('invalid martial pathway');
  validateDepthLaw(l);validateMC01Law(l);validateIdentityLaw(l);
  const pending=new Set(Object.keys(l.pathways)),done=new Set();while(pending.size){let moved=false;for(const k of pending)if(l.pathways[k].requires.every(x=>done.has(x))){pending.delete(k);done.add(k);moved=true;}if(!moved)throw Error('cyclic martial anatomy');}
@@ -66,7 +68,7 @@ export function registerMartial(s,inputs){
 }
 export function prepareMartial(s,q,t){
  const p=t.martial,m=s.martial?.[q.actorId],a=q.actorId;if(!m||m.law!==p.law)return {reason:'martial-law'};
- const l=lawFor(s,a),b=bonuses(s,a,l),[learning,control]=profiles[aptitudeGrade(s,a,p)]??profile(s,a);let gain=0,transfer=null;
+ const l=lawFor(s,a),b=bonuses(s,a,l,p),[learning,control]=profiles[aptitudeGrade(s,a,p)]??profile(s,a);let gain=0,transfer=null;
  if(p.kind==='express-gift'){const g=prepareGift(s,a,l,m,p,mcRealm(m));if(g?.reason)return g;}
  const mc=prepareMC01(s,a,l,m,p);if(mc?.reason)return mc;
  if(deepKinds.includes(p.kind)){const d=prepareDepth(s,m,p,learning+b.learning,a);if(d.reason)return d;gain=d.gain;transfer=d.transfer;}

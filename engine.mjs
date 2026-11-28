@@ -1,3 +1,5 @@
+import {inheritanceView} from './inheritance.mjs';
+import {heritageProtection} from './martial-heritage.mjs';
 import {supremeProtection,supremeAfter} from './martial-supreme.mjs';
 import {integrityProtection} from './martial-identity.mjs';
 import {apexProtection} from './martial-apex.mjs';
@@ -87,7 +89,8 @@ export function resolve(s,q,principal) {
  const techniqueUse=technique?applyTechniqueUse(n,q,technique):null;
  const body=physical?bodyProtection(n,q.actorId,t,physical,success):null;
  const apex=physical?apexProtection(n,q.actorId,t,body.plan,success):null;
- const shielding=physical?shieldPhysical(n,q.actorId,t,apex.plan,success):null;
+ const heritage=physical?heritageProtection(n,q.actorId,t,apex.plan,success):null;
+ const shielding=physical?shieldPhysical(n,q.actorId,t,heritage.plan,success):null;
  const supreme=physical?supremeProtection(n,q.actorId,t,shielding.plan,success):null;
  const integrity=physical?integrityProtection(n,q.actorId,t,supreme.plan,success):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],integrity.plan,success):null;
@@ -95,6 +98,7 @@ export function resolve(s,q,principal) {
  if(physical&&n.martial?.[q.actorId]){const reactions=supremeAfter(n,q.actorId,t,integrity.plan,success,health,martialCapacity(n,q.actorId));if(reactions.length)health.supremeReactions=reactions;}
  if(health&&integrity?.constitution)health.injuryPreventedBy=integrity.constitution;
  if(health&&apex?.absorbed)health.apexAbsorbed=apex.absorbed;
+ if(health&&heritage?.absorbed)health.heritageAbsorbed=heritage.absorbed;
  if(health&&body?.absorbed)health.bodyAbsorbed=body.absorbed;
  if(health&&shielding?.absorbed)health.qiAbsorbed=shielding.absorbed;
  const interaction=social?applyInteraction(n,q,social):null;
@@ -258,5 +262,5 @@ export function view(s,actorId,principal) {
  validate(s);
  if(!authorized(s,principal,actorId)) throw Error('unauthorized');
  const a=s.actors[actorId];
- return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living),location:a.location,...careerView(s,actorId),...goodsView(s,actorId),...organisationView(s,actorId),...politicsView(s,actorId),...familyView(s,actorId),...lifecycleView(s,actorId),...divineView(s,actorId),...backgroundView(s,actorId),...immersionView(s,actorId),...martialView(s,actorId)}:{})};
+ return {revision:s.revision,time:s.time,mana:a.mana,knowledge:[...a.knowledge],...(Object.hasOwn(a,"living")?{living:livingView(a.living),location:a.location,...careerView(s,actorId),...goodsView(s,actorId),...organisationView(s,actorId),...politicsView(s,actorId),...familyView(s,actorId),...lifecycleView(s,actorId),...divineView(s,actorId),...backgroundView(s,actorId),...immersionView(s,actorId),...martialView(s,actorId),...inheritanceView(s,actorId)}:{})};
 }

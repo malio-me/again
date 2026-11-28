@@ -1,3 +1,4 @@
+import {registerInheritance,validateInheritance} from './inheritance.mjs';
 import {registerSupremeBirths,validateSupremeBirths} from './supreme-birth.mjs';
 import {registerHigh} from './martial-high.mjs';
 import {registerTechniques} from './martial-depth.mjs';
@@ -24,7 +25,7 @@ export const gmAuthorized=(s,principal)=>id(principal)&&s.world?.gm===principal;
 const catalog=(s,kind)=>({entity:s.world?.entities,actor:s.actors,target:s.targets,profession:s.economy?.professions})[kind];
 function linkExists(s,l){return only(l,['kind','id'])&&['entity','actor','target','profession'].includes(l.kind)&&id(l.id)&&own(catalog(s,l.kind),l.id);}
 export function validateRegistry(s){
- validateSupremeBirths(s);
+ validateSupremeBirths(s);validateInheritance(s);
  if(!own(s,'world')){if(Object.values(s.targets).some(t=>own(t,'context')))throw Error('context requires GM world');return;}
  const w=s.world;
  if(!only(w,['gm','entities','facts'])||!id(w.gm)||!rec(w.entities)||!rec(w.facts)||Object.values(s.actors).some(a=>a.controller===w.gm))throw Error('invalid GM world authority');
@@ -36,8 +37,8 @@ export function validateRegistry(s){
 }
 // Additive, atomic registration. Existing mechanical values are never patched here.
 export function applyRegistration(s,inputs){
- if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas','martialLaws','martialEnroll','martialTechniques','martialHigh','supremeInheritances','birthRegions'])||!json(inputs))throw Error('invalid registration');
- const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas','martialLaws','martialEnroll','martialTechniques','martialHigh','supremeInheritances','birthRegions'];
+ if(!only(inputs,['entities','facts','actors','targets','professions','accounts','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas','martialLaws','martialEnroll','martialTechniques','martialHigh','supremeInheritances','birthRegions','inheritanceCatalog','inheritancePools','inheritanceGenerate'])||!json(inputs))throw Error('invalid registration');
+ const maps=['entities','facts','actors','targets','professions','items','recipes','stocks','organisations','families','kinship','lifecycles','divinities','backgrounds','calendars','personas','martialLaws','martialEnroll','martialTechniques','martialHigh','supremeInheritances','birthRegions','inheritanceCatalog','inheritancePools','inheritanceGenerate'];
  let count=0;
  for(const k of maps)if(own(inputs,k)){if(!rec(inputs[k]))throw Error('invalid registration map');count+=Object.keys(inputs[k]).length;}
  if(own(inputs,'accounts')){if(!list(inputs.accounts,id))throw Error('invalid accounts');count+=inputs.accounts.length;}
@@ -54,7 +55,7 @@ export function applyRegistration(s,inputs){
  });
  add(s.targets,inputs.targets,v=>{if(!rec(v)||v.progress!==0||v.context&&v.context.uses!==1||v.healthCare?.patient!==undefined&&!own(s.actors,v.healthCare.patient))throw Error('invalid new target');return copy(v);});
  for(const k of inputs.accounts??[]){if(own(s.economy.balances,k)||!own(s.actors,k)&&!own(s.world.entities,k))throw Error('invalid new account');s.economy.balances[k]=0;}
- registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);registerLifecycles(s,inputs);registerDivinities(s,inputs);registerBackgrounds(s,inputs);registerImmersion(s,inputs);registerMartial(s,inputs);registerTechniques(s,inputs);registerHigh(s,inputs);
+ registerGoods(s,inputs);registerOrganisations(s,inputs);registerFamilies(s,inputs);registerInheritance(s,inputs);registerLifecycles(s,inputs);registerDivinities(s,inputs);registerBackgrounds(s,inputs);registerImmersion(s,inputs);registerMartial(s,inputs);registerTechniques(s,inputs);registerHigh(s,inputs);
  const births=registerSupremeBirths(s,inputs);
  return {...(births.length?{births}:{}),registered:Object.fromEntries(maps.map(k=>[k,Object.keys(inputs[k]??{})])),accounts:[...(inputs.accounts??[])]};
 }
@@ -65,7 +66,7 @@ export function applyReveal(s,inputs){
  if(!learned.length)throw Error('already known');a.knowledge.push(...learned);return {actorId:inputs.actorId,learned};
 }
 export function registryView(s,principal,actorId){
- if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship,lifecycles:s.lifecycles,divinities:s.divinities,backgrounds:s.backgrounds,calendars:s.calendars,personas:s.personas,martialLaws:s.martialLaws,martial:s.martial,martialTechniques:s.martialTechniques,martialHigh:s.martialHigh,supremeInheritances:s.supremeInheritances,birthRegions:s.birthRegions,supremeBirths:s.supremeBirths});
+ if(gmAuthorized(s,principal)&&actorId===undefined)return structuredClone({revision:s.revision,time:s.time,world:s.world,actors:s.actors,targets:s.targets,economy:s.economy,goods:s.goods,organisations:s.organisations,politics:s.politics,families:s.families,kinship:s.kinship,lifecycles:s.lifecycles,divinities:s.divinities,backgrounds:s.backgrounds,calendars:s.calendars,personas:s.personas,martialLaws:s.martialLaws,martial:s.martial,martialTechniques:s.martialTechniques,martialHigh:s.martialHigh,supremeInheritances:s.supremeInheritances,birthRegions:s.birthRegions,supremeBirths:s.supremeBirths,inheritanceCatalog:s.inheritanceCatalog,inheritancePools:s.inheritancePools,inheritanceDraws:s.inheritanceDraws});
  if(!id(actorId)||!own(s.actors,actorId)||s.actors[actorId].controller!==principal)throw Error('unauthorized');
  const facts=s.actors[actorId].knowledge.filter(k=>own(s.world?.facts,k)).map(k=>({id:k,...s.world.facts[k]}));
  return structuredClone({revision:s.revision,time:s.time,facts,...(s.calendars?{date:calendarDate(s)}:{})});
