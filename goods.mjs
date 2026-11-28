@@ -40,9 +40,9 @@ function fits(m,delta){return Object.entries(delta).every(([k,v])=>Number.isSafe
 function change(m,delta){for(const [k,v] of Object.entries(delta)){const n=count(m,k)+v;if(n)m[k]=n;else delete m[k];}}
 function net(inputs,outputs){const d={};for(const [k,v] of Object.entries(inputs))d[k]=-v;for(const [k,v] of Object.entries(outputs))d[k]=count(d,k)+v;return d;}
 // Shared recipe evaluation: each unit consumes inputs, reusable tools remain in stock.
-export function prepareRecipeBatch(s,a,recipe,units=1){
- const g=s.goods,r=g?.recipes[recipe],actor=s.actors[a],m=g?.stocks[a];
- if(!actor?.living||!own(g?.stocks,a))return {reason:'inventory-unavailable'};
+export function prepareRecipeBatch(s,a,recipe,units=1,stockOwner=a){
+ const g=s.goods,r=g?.recipes[recipe],actor=s.actors[a],m=g?.stocks[stockOwner];
+ if(!actor?.living||!own(g?.stocks,stockOwner))return {reason:'inventory-unavailable'};
  if(!r||!positive(units)||units>4)return {reason:'unsupported'};
  if(r.credential&&!hasCredential(actor,r.credential))return {reason:'professional-capability'};
  const scale=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v*units]));
@@ -53,7 +53,7 @@ export function prepareRecipeBatch(s,a,recipe,units=1){
  if(!fits(m,yes)||!fits(m,no))return {reason:'overflow'};
  return {success:yes,failure:no};
 }
-export function applyRecipeBatch(s,a,plan,success){const delta=success?plan.success:plan.failure;change(s.goods.stocks[a],delta);return {...delta};}
+export function applyRecipeBatch(s,a,plan,success,stockOwner=a){const delta=success?plan.success:plan.failure;change(s.goods.stocks[stockOwner],delta);return {...delta};}
 export function prepareGoods(s,a,t,q){
  const p=t.goods,g=s.goods;if(!p||p.kind!==q.intent)return {reason:'unsupported'};
  if(!a.living||!own(g.stocks,q.actorId))return {reason:'inventory-unavailable'};
@@ -62,6 +62,7 @@ export function prepareGoods(s,a,t,q){
  if(p.kind==='craft'){
   const batch=prepareRecipeBatch(s,q.actorId,p.recipe);return batch.reason?batch:{action,...batch};
  }
+ if(s.runicArtifacts?.[p.vendor]?.enterprise)return {reason:'enterprise-access'};
  const v=g.stocks[p.vendor],d={[p.item]:p.kind==='sell'?-p.quantity:p.quantity},other={[p.item]:-d[p.item]};
  if(!fits(m,d)||!fits(v,other))return {reason:'stock'};
  const coin=p.kind==='sell'?p.price:-p.price;
