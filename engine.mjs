@@ -1,6 +1,6 @@
 import {inheritanceView} from './inheritance.mjs';
 import {heritageProtection} from './martial-heritage.mjs';
-import {supremeProtection,supremeAfter} from './martial-supreme.mjs';
+import {supremeProtection,supremeAfter,prepareSupremeUse} from './martial-supreme.mjs';
 import {integrityProtection} from './martial-identity.mjs';
 import {apexProtection} from './martial-apex.mjs';
 import {bodyProtection} from './martial-embodiment.mjs';
@@ -96,7 +96,7 @@ export function resolve(s,q,principal) {
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],integrity.plan,success):null;
  if(health&&supreme?.absorbed)health.supremeProtection=supreme.effects;
  if(physical&&n.martial?.[q.actorId]){const reactions=supremeAfter(n,q.actorId,t,integrity.plan,success,health,martialCapacity(n,q.actorId));if(reactions.length)health.supremeReactions=reactions;}
- if(health&&integrity?.constitution)health.injuryPreventedBy=integrity.constitution;
+ if(health&&integrity?.constitution){health.injuryPreventedBy=integrity.constitution;if(integrity.vitalDelta)health.integrityVitalDelta=integrity.vitalDelta;}
  if(health&&apex?.absorbed)health.apexAbsorbed=apex.absorbed;
  if(health&&heritage?.absorbed)health.heritageAbsorbed=heritage.absorbed;
  if(health&&body?.absorbed)health.bodyAbsorbed=body.absorbed;
@@ -155,7 +155,7 @@ function planAction(s,q,principal){
  if([t.physical?.onSuccess,t.physical?.onFailure].some(e=>e?.fatal)&&!Object.hasOwn(s.lifecycles??{},q.actorId))return fail('lifecycle-required');
  if(!!t.martial!==martialAction)return fail('unsupported');
  const martial=martialAction?prepareMartial(s,q,t):null;if(martial?.reason)return fail(martial.reason);
- const technique=prepareTechniqueUse(s,q,t)??prepareHighUse(s,q,t);if(technique?.reason)return fail(technique.reason);
+ const technique=prepareTechniqueUse(s,q,t)??prepareHighUse(s,q,t)??prepareSupremeUse(s,q,t);if(technique?.reason)return fail(technique.reason);
  const martialAccess=prepareMartialAccess(s,t,q.actorId);if(martialAccess?.reason)return fail(martialAccess.reason);
  const kinship=prepareKinship(s,t,q.actorId);if(kinship?.reason)return fail(kinship.reason);
  const access=prepareTreatyAccess(s,t,q.actorId);if(access?.reason)return fail(access.reason);

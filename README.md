@@ -169,3 +169,9 @@ Local suite: 293 passing tests (8 new inheritance tests).
 New MC-01 laws may opt into sequential, paid anatomical transformations with demonstrated realm, refined-pathway and formed-chamber prerequisites. These transformations preserve health deficits and injuries, do not refill Vital Force, and grant no realm or aptitude. An evolved constitution may unlock new trait-exclusive pathways, lower compatible technique expenditure (strongest discount, minimum one), or explicitly restore one eligible existing structural injury without restoring HP. The `deepenMartialLaw` builder binds three upper-grade and three Supreme examples to a new law: Mountain Load Lattice, Solar Marrow Furnace, Heavenly Breath Loop, Eternal Phoenix Marrow's two regenerative architectures, Nine-Sea Confluence, and Thousandfold's two branching architectures. Nine-Sea Confluence requires all three conventional and six additional chambers; the new twelve example pathways remain outside conventional counts. These are provisional reconstructed examples, not the final full Supreme catalogue, anatomy or balance. Existing laws and campaigns are unchanged.
 
 Local suite: 302 passing tests (9 new architecture tests).
+
+## Supreme constitutional laws
+
+The optional `deepenSupremeLaw` builder adds two paid transformations each for the remaining seven Supreme martial examples. Completing both unlocks a persistent law: repeated surviving damage conversion, direct paid load or insight invocation, assimilation of absorbed magic, compatible first-study weapon memory, retained exposure adaptation with force expenditure, or automatic paid structural protection. These are reconstructed capabilities with provisional costs and bounded effects, not recovered final Supreme specifications. No rank, knowledge or mastery is granted automatically. Existing laws and campaigns are unchanged.
+
+Local suite: 310 passing tests (8 new Supreme law tests).
