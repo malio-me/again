@@ -198,7 +198,7 @@ function planAction(s,q,principal){
  if(a.mana<action.cost) return fail('resource');
  if(t.opportunity&&action.seconds>t.opportunity.closesAt-s.time)return fail('opportunity-unavailable');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return fail("overflow");
- const modifier=Math.floor((a.attribute-10)/2)+a.proficiency+(martial?.modifier??0)+(soul?.modifier??0)+(technique?.modifier??0);
+ const modifier=Math.floor((a.attribute-10)/2)+a.proficiency+(martial?.modifier??0)+(soul?.modifier??0)+(soulAccess?.modifier??0)+(technique?.modifier??0);
  if(!Number.isSafeInteger(modifier+20))return fail('overflow');
  if((challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction||soulAction)&&modifier+20<action.dc)return fail('capability');
  const certain=ascensionIntent||estateIntent||politicsIntent||organisationIntent||goodsIntent&&action.dc===0||moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction||soulAction)&&modifier+1>=action.dc;
