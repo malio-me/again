@@ -1,3 +1,4 @@
+import {remoteArcaneAction} from './arcane-apex.mjs';
 import {arcaneIntent,validateArcane,prepareArcane,applyArcane,prepareArcaneUse,applyArcaneUse,arcaneView} from './arcane.mjs';
 import {cycleRenewalAllowed} from './soul-origin.mjs';
 import {engraveDiscovery} from './soul-architecture.mjs';
@@ -158,7 +159,7 @@ function planAction(s,q,principal){
  if(!Object.hasOwn(s.actors,q.actorId)||!Object.hasOwn(s.targets,q.targetId)||(!Object.hasOwn(actions,q.intent)&&!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!contextIntent&&!goodsIntent&&!organisationIntent&&!politicsIntent&&!estateIntent&&!ascensionIntent&&!martialAction&&!soulAction&&!arcaneAction)) return fail('unsupported');
  const a=s.actors[q.actorId],t=s.targets[q.targetId];
  const remoteSoul=remoteSoulAction(s,q,t),disembodied=disembodiedAction(s,q,t)||cycleRenewalAllowed(s,q,t);
- if(a.location!==targetLocation(s,t)&&!remoteSoul) return fail('access');
+ if(a.location!==targetLocation(s,t)&&!remoteSoul&&!remoteArcaneAction(s,q,t)) return fail('access');
  if(deceased(s,q.actorId)&&!ascensionIntent&&!disembodied)return fail('deceased');
  if(a.living?.health.hp===0&&!(ascensionIntent&&deceased(s,q.actorId))&&!disembodied)return fail('incapacitated');
  if(!!t.ascension!==ascensionIntent)return fail('unsupported');
@@ -223,7 +224,7 @@ function selectNpc(s,q,principal){
  for(const goal of rankedGoals(s,q.actorId)){
   const t=s.targets[goal.targetId],destination=targetLocation(s,t);
   if(t.opportunity&&(!opportunityAvailable(s,a,t)||!opportunityIntent(t,goal.intent)))continue;
-  const remote=destination!==a.location&&!remoteSoulAction(s,{...q,intent:goal.intent},t);
+  const remote=destination!==a.location&&!remoteSoulAction(s,{...q,intent:goal.intent},t)&&!remoteArcaneAction(s,{...q,intent:goal.intent},t);
   const hypothetical=remote?{...s,actors:{...s.actors,[q.actorId]:{...a,location:destination}}}:s;
   let intent=goal.intent,selected={...q,intent,targetId:goal.targetId},planned=planAction(hypothetical,selected,principal);
   if(intent==='treat'&&planned.reason==='patient-consent-required'){
