@@ -5,7 +5,7 @@ const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 export const middleKinds=['attune-field','sustain-spell','refine-spell'];
 export const middleConfig=()=>({fieldCost:8,fieldDuration:60,sustainCost:4,sustainDuration:30,refineCost:10,efficiency:2,fieldBonus:3});
 export function validateMiddleLaw(l){if(l.middle===undefined)return;const d=l.middle;if(!only(d,['fieldCost','fieldDuration','sustainCost','sustainDuration','refineCost','efficiency','fieldBonus'])||!['fieldCost','sustainCost','refineCost','efficiency'].every(k=>int(d[k],1,1000000))||!['fieldDuration','sustainDuration'].every(k=>int(d[k],2,1000))||!int(d.fieldBonus,1,100))throw Error('invalid intermediate arcane law');}
-export const circleLimit=l=>l.middle?10:5;
+export const circleLimit=l=>l.advanced?15:l.middle?10:5;
 const spell=(s,m,k)=>s.arcaneSpells?.[k]?.law===m.law&&m.spells[k]?.proven?s.arcaneSpells[k]:null;
 const active=(s,a,v,seconds=0)=>!!v&&v.location===s.actors[a].location&&v.until>s.time&&v.until-s.time>=seconds;
 export function validateMiddleState(s,a,l,m,metrics){const d=m.middle;if(d===undefined){if(m.circle>=6)throw Error('missing intermediate arcane evidence');return;}if(!l.middle||!only(d,['field','sustained','sustainProofs','refined','fieldProofs']))throw Error('invalid intermediate arcane state');const validPresence=(v,duration,keys)=>only(v,keys)&&typeof v.location==='string'&&v.location.length>0&&int(v.until,1,Number.MAX_SAFE_INTEGER)&&v.until-s.time<=duration;
