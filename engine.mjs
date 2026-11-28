@@ -1,3 +1,4 @@
+import {integrityProtection} from './martial-identity.mjs';
 import {apexProtection} from './martial-apex.mjs';
 import {bodyProtection} from './martial-embodiment.mjs';
 import {prepareHighUse,shieldPhysical} from './martial-high.mjs';
@@ -86,7 +87,9 @@ export function resolve(s,q,principal) {
  const body=physical?bodyProtection(n,q.actorId,t,physical,success):null;
  const apex=physical?apexProtection(n,q.actorId,t,body.plan,success):null;
  const shielding=physical?shieldPhysical(n,q.actorId,t,apex.plan,success):null;
- const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],shielding.plan,success):null;
+ const integrity=physical?integrityProtection(n,q.actorId,t,shielding.plan,success):null;
+ const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],integrity.plan,success):null;
+ if(health&&integrity?.constitution)health.injuryPreventedBy=integrity.constitution;
  if(health&&apex?.absorbed)health.apexAbsorbed=apex.absorbed;
  if(health&&body?.absorbed)health.bodyAbsorbed=body.absorbed;
  if(health&&shielding?.absorbed)health.qiAbsorbed=shielding.absorbed;

@@ -17,7 +17,7 @@ export function validateFamilies(s){
  const organisations=new Set();
  for(const [key,v] of Object.entries(f??{})){
   if(!id(key)||!own(s.world?.entities,key)||!only(v,['law','organisation','succession'])||!Array.isArray(v.law))throw Error('invalid family');
-  const traits=new Set();for(const r of v.law){if(!only(r,['constitution','lineage','nativeLaw','parentExpression','transmission'])||!label(r.constitution)||!label(r.lineage)||!label(r.nativeLaw)||!['any','expressed'].includes(r.parentExpression)||r.transmission!=='certain'||traits.has(r.constitution))throw Error('invalid hereditary law');traits.add(r.constitution);}
+  const traits=new Set();for(const r of v.law){if(!only(r,['constitution','lineage','nativeLaw','parentExpression','transmission','chance'])||!label(r.constitution)||!label(r.lineage)||!label(r.nativeLaw)||!['any','expressed'].includes(r.parentExpression)||!(r.transmission==='certain'&&r.chance===undefined||r.transmission==='chance'&&uint(r.chance)&&r.chance>=1&&r.chance<=9999)||traits.has(r.constitution))throw Error('invalid hereditary law');traits.add(r.constitution);}
   if(v.organisation!==undefined){if(!own(s.organisations,v.organisation)||organisations.has(v.organisation))throw Error('invalid family institution');organisations.add(v.organisation);}
   if(v.succession!==undefined){const p=v.succession;if(!v.organisation||!only(p,['legitimacy','descendantOf'])||p.legitimacy!==undefined&&!list(p.legitimacy,label)||p.descendantOf!==undefined&&!actor(s,p.descendantOf))throw Error('invalid family succession');}
  }
@@ -44,10 +44,10 @@ export function registerFamilies(s,inputs){
   for(const p of v.parents)for(const h of houses(s,p))for(const r of f[h].law){
    governed.add(r.constitution);
    const c=s.actors[p].living.development?.constitutions.find(c=>c.id===r.constitution&&c.origin==='inherited'&&c.lineage===r.lineage&&c.nativeLaw===r.nativeLaw&&(r.parentExpression==='any'||c.expression==='expressed'));
-   if(c){const grant={id:r.constitution,nativeLaw:r.nativeLaw,origin:'inherited',lineage:r.lineage,expression:'dormant'};if(grants.has(grant.id)&&JSON.stringify(grants.get(grant.id))!==JSON.stringify(grant))throw Error('conflicting hereditary laws');grants.set(grant.id,grant);}
+   if(c){const grant={id:r.constitution,nativeLaw:r.nativeLaw,origin:'inherited',lineage:r.lineage,expression:'dormant'};const candidate={grant,chance:r.transmission==='certain'?10000:r.chance};if(grants.has(grant.id)&&JSON.stringify(grants.get(grant.id))!==JSON.stringify(candidate))throw Error('conflicting hereditary laws');grants.set(grant.id,candidate);}
   }
   if(l.development?.constitutions.some(c=>governed.has(c.id)))throw Error('governed trait must be transmitted by law');
-  if(grants.size){const d=l.development??={ancestry:{lineages:[]},constitutions:[],potential:[]};for(const c of grants.values()){if(!d.ancestry.lineages.includes(c.lineage))d.ancestry.lineages.push(c.lineage);d.constitutions.push(c);}}
+  for(const [,{grant:c,chance}] of [...grants].sort(([a],[b])=>a<b?-1:a>b?1:0)){if(chance<10000){let x;do{s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;x=s.rng;}while(x>=4294960000);if(x%10000>=chance)continue;}const d=l.development??={ancestry:{lineages:[]},constitutions:[],potential:[]};if(!d.ancestry.lineages.includes(c.lineage))d.ancestry.lineages.push(c.lineage);d.constitutions.push(c);}
   pending.delete(a);advanced=true;
  }if(!advanced)throw Error('cyclic genealogy');}
 }
