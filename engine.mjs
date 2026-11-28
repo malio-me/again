@@ -1,3 +1,4 @@
+import {prepareTechniqueUse,applyTechniqueUse} from './martial-depth.mjs';
 import {martialIntent,validateMartial,prepareMartial,applyMartial,martialView,prepareMartialAccess} from './martial.mjs';
 import {validateImmersion,calendarAllows,reflect,immersionView} from './immersion.mjs';
 import {validateBackgrounds,backgroundView} from './character-history.mjs';
@@ -65,7 +66,7 @@ export function resolve(s,q,principal) {
   if(npc)return reject('npc-autonomous');
   planned=planAction(s,q,principal);if(planned.reason)return reject(planned.reason);
  }
- const {a,t,action,care,physical,native,social,travel,profession,goods,goodsIntent,organisation,organisationIntent,politics,politicsIntent,estate,estateIntent,ascension,ascensionIntent,martial,martialAction,affiliation,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain}=planned;
+ const {a,t,action,care,physical,native,social,travel,profession,goods,goodsIntent,organisation,organisationIntent,politics,politicsIntent,estate,estateIntent,ascension,ascensionIntent,martial,martialAction,technique,affiliation,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain}=planned;
  const n=structuredClone(s);
  let roll=null,total=null;
  if(!certain){
@@ -78,6 +79,7 @@ export function resolve(s,q,principal) {
  if(success){n.targets[q.targetId].progress++; if(!challengeIntent&&!careIntent&&!socialIntent&&!moveIntent&&!professionIntent&&!goodsIntent&&!organisationIntent&&!politicsIntent&&!estateIntent&&!ascensionIntent&&!martialAction&&!contextIntent&&!n.actors[q.actorId].knowledge.includes('practice-success')) n.actors[q.actorId].knowledge.push('practice-success');}
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
  const cultivation=martial?applyMartial(n,q,martial,success):null;
+ const techniqueUse=technique?applyTechniqueUse(n,q,technique):null;
  const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],physical,success):null;
  const interaction=social?applyInteraction(n,q,social):null;
  const movement=travel?{from:a.location,to:travel.to}:null;
@@ -90,7 +92,7 @@ export function resolve(s,q,principal) {
  const legacy=estate?applyEstate(n,q,estate):null;
  const divine=ascension?applyAscension(n,q,ascension):null;
  const death=recordDeath(n,q.actorId,q.targetId,health);
- const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(discovery?{discovery}:{}),...(inventory?{inventory}:{}),...(institution?{institution}:{}),...(political?{political}:{}),...(legacy?{legacy}:{}),...(death?{death}:{}),...(divine?{divine}:{}),...(cultivation?{cultivation}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
+ const result={status:'committed',revision:n.revision,roll,total,dc:action.dc,success,manaDelta:action.cost?-action.cost:0,elapsed:action.seconds,observedProgress:success?1:0,...(certain?{resolution:'certain'}:{}),...(development?{development}:{}),...(health?{health}:{}),...(interaction?{social:interaction}:{}),...(movement?{movement}:{}),...(occupation?{occupation}:{}),...(discovery?{discovery}:{}),...(inventory?{inventory}:{}),...(institution?{institution}:{}),...(political?{political}:{}),...(legacy?{legacy}:{}),...(death?{death}:{}),...(divine?{divine}:{}),...(cultivation?{cultivation}:{}),...(techniqueUse?{techniqueUse}:{}),...(goal?{npcAction:{intent:q.intent,targetId:q.targetId}}:{})};
  if(affiliation&&q.intent!=='request-care'&&achieved(result))result.affiliation=applyAffiliation(n,q.actorId,affiliation);
  if(t.opportunity&&q.intent===t.opportunity.intent&&achieved(result))n.targets[q.targetId].opportunity.uses--;
  if(goal)finishGoal(n,q.actorId,goal,q.targetId,q.intent,result,traveling);
@@ -133,6 +135,7 @@ function planAction(s,q,principal){
  if([t.physical?.onSuccess,t.physical?.onFailure].some(e=>e?.fatal)&&!Object.hasOwn(s.lifecycles??{},q.actorId))return fail('lifecycle-required');
  if(!!t.martial!==martialAction)return fail('unsupported');
  const martial=martialAction?prepareMartial(s,q,t):null;if(martial?.reason)return fail(martial.reason);
+ const technique=prepareTechniqueUse(s,q,t);if(technique?.reason)return fail(technique.reason);
  const martialAccess=prepareMartialAccess(s,t,q.actorId);if(martialAccess?.reason)return fail(martialAccess.reason);
  const kinship=prepareKinship(s,t,q.actorId);if(kinship?.reason)return fail(kinship.reason);
  const access=prepareTreatyAccess(s,t,q.actorId);if(access?.reason)return fail(access.reason);
@@ -168,11 +171,11 @@ function planAction(s,q,principal){
  if(a.mana<action.cost) return fail('resource');
  if(t.opportunity&&action.seconds>t.opportunity.closesAt-s.time)return fail('opportunity-unavailable');
  if(s.revision===Number.MAX_SAFE_INTEGER || s.time>Number.MAX_SAFE_INTEGER-action.seconds || t.progress===Number.MAX_SAFE_INTEGER || a.proficiency>Number.MAX_SAFE_INTEGER-Math.floor(a.attribute/2)-20) return fail("overflow");
- const modifier=Math.floor((a.attribute-10)/2)+a.proficiency+(martial?.modifier??0);
+ const modifier=Math.floor((a.attribute-10)/2)+a.proficiency+(martial?.modifier??0)+(technique?.modifier??0);
  if(!Number.isSafeInteger(modifier+20))return fail('overflow');
  if((challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction)&&modifier+20<action.dc)return fail('capability');
  const certain=ascensionIntent||estateIntent||politicsIntent||organisationIntent||goodsIntent&&action.dc===0||moveIntent||socialIntent||careIntent||(challengeIntent||professionIntent||contextIntent||goodsIntent||martialAction)&&modifier+1>=action.dc;
- return {a,t,action,care,physical,native,social,travel,profession,goods,goodsIntent,organisation,organisationIntent,politics,politicsIntent,estate,estateIntent,ascension,ascensionIntent,martial,martialAction,affiliation,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
+ return {a,t,action,care,physical,native,social,travel,profession,goods,goodsIntent,organisation,organisationIntent,politics,politicsIntent,estate,estateIntent,ascension,ascensionIntent,martial,martialAction,technique,affiliation,context,contextIntent,professionIntent,challengeIntent,careIntent,socialIntent,moveIntent,modifier,certain};
 }
 // Shared selection for explicit turns and the trusted scheduling query.
 function selectNpc(s,q,principal){
