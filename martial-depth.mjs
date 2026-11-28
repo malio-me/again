@@ -1,3 +1,4 @@
+import {apexStudyAllowed,apexUse} from './martial-apex.mjs';
 import {embodimentStudyAllowed,embodimentUseAllowed} from './martial-embodiment.mjs';
 // Advanced martial anatomy and techniques build on the existing Vital Force owner.
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
@@ -30,7 +31,7 @@ export function validateDepth(s,m){
  if(!only(d,['refined','sea','techniques'])||!rec(d.refined)||typeof d.sea!=='boolean'||!rec(d.techniques)||!m.awake)throw Error('invalid martial depth');
  for(const [k,v] of Object.entries(d.refined))if(!m.open.includes(k)||!own(l.depth?.refinement,k)||!int(v,1,l.depth.refinement[k]))throw Error('invalid pathway refinement');
  if(d.sea&&(!l.depth||!l.depth.dantian.requires.every(k=>d.refined[k]===l.depth.refinement[k])))throw Error('invalid dantian state');
- for(const [k,v] of Object.entries(d.techniques)){const t=tech(s,k,m.law);if(!t||!eligible(m,t)||!embodimentStudyAllowed(l,m,k)||!only(v,['practice','proven'])||!int(v.practice,1,t.benchmark)||typeof v.proven!=='boolean'||v.proven&&v.practice!==t.benchmark)throw Error('invalid technique mastery');}
+ for(const [k,v] of Object.entries(d.techniques)){const t=tech(s,k,m.law);if(!t||!eligible(m,t)||!embodimentStudyAllowed(l,m,k)||!apexStudyAllowed(l,m,k)||!only(v,['practice','proven'])||!int(v.practice,1,t.benchmark)||typeof v.proven!=='boolean'||v.proven&&v.practice!==t.benchmark)throw Error('invalid technique mastery');}
 }
 export const seaReserve=(l,m)=>m.depth?.sea?l.depth.dantian.reserve:0;
 export function validateDepthTarget(s,p,l){
@@ -43,7 +44,7 @@ export function prepareDepth(s,m,p,learning,a){
  if(!m.awake)return {reason:'martial-capability'};
  if(p.kind==='refine-pathway'){if(!m.open.includes(p.subject))return {reason:'martial-capability'};gain=Math.min(l.depth.refinement[p.subject]-(d.refined[p.subject]??0),p.effort*learning);if(!gain)return {reason:'benchmark-ready'};}
  else if(p.kind==='form-dantian'){if(d.sea||!l.depth.dantian.requires.every(k=>d.refined[k]===l.depth.refinement[k]))return {reason:'martial-capability'};}
- else{const t=tech(s,p.subject,m.law),v=d.techniques[p.subject];if(!eligible(m,t)||!embodimentStudyAllowed(l,m,p.subject)||t.knowledge&&!s.actors[a].knowledge.includes(t.knowledge))return {reason:'martial-capability'};
+ else{const t=tech(s,p.subject,m.law),v=d.techniques[p.subject];if(!eligible(m,t)||!embodimentStudyAllowed(l,m,p.subject)||!apexStudyAllowed(l,m,p.subject)||t.knowledge&&!s.actors[a].knowledge.includes(t.knowledge))return {reason:'martial-capability'};
   if(p.kind==='study-technique'){gain=Math.min(t.benchmark-(v?.practice??0),p.effort*learning);if(!gain)return {reason:'benchmark-ready'};}
   if(p.kind==='prove-technique'&&(v?.practice!==t.benchmark||v.proven))return {reason:'martial-capability'};
  }
@@ -53,6 +54,7 @@ export function applyDepth(m,p,gain){const d=m.depth??=empty();if(p.kind==='refi
 export function prepareTechniqueUse(s,q,t){
  const u=t.martialUse;if(!u)return null;const m=s.martial?.[q.actorId],x=tech(s,u.technique,u.law);
  if(!m||m.law!==u.law||!m.depth?.techniques[u.technique]?.proven||!eligible(m,x)||!embodimentUseAllowed(s.martialLaws[m.law],m,u.technique,u.application))return {reason:'technique-capability'};
- if(m.vital<x.vitalCost)return {reason:'vital-force'};return {technique:u.technique,cost:x.vitalCost,modifier:x.modifier};
+ const apex=apexUse(s,q.actorId,s.martialLaws[m.law],m,u,t.context.seconds);if(apex.reason)return apex;
+ if(m.vital<x.vitalCost)return {reason:'vital-force'};return {technique:u.technique,cost:x.vitalCost,modifier:x.modifier+apex.modifier};
 }
 export function applyTechniqueUse(s,q,p){s.martial[q.actorId].vital-=p.cost;return {...(p.intent?{intent:p.intent}:{technique:p.technique}),vitalDelta:-p.cost,modifier:p.modifier};}

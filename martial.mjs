@@ -1,3 +1,4 @@
+import {validateApexTechniques,validateApexWorld} from './martial-apex.mjs';
 import {validateEmbodimentTechniques} from './martial-embodiment.mjs';
 import {mcKinds,newMC01,mcRealm,validateMC01Law,validateMC01Actor,validateMC01Target,prepareMC01,applyMC01,mcReserve,mcView} from './martial-mc01.mjs';
 import {highKinds,validateHigh,validateHighTarget,prepareHigh,applyHigh,highReserve,highView} from './martial-high.mjs';
@@ -37,7 +38,7 @@ export function validateMartial(s){
   validateDepth(s,m);validateMC01Actor(l,m);
   const seen=new Set();for(const k of m.open){const p=own(l.pathways,k)?l.pathways[k]:null;if(!p||!p.requires.every(x=>seen.has(x))||p.trait&&trait(s,a,p.trait)?.expression!=='expressed')throw Error('invalid opened pathway');seen.add(k);}
  }
- validateTechniques(s);validateHigh(s);validateEmbodimentTechniques(s);
+ validateTechniques(s);validateHigh(s);validateEmbodimentTechniques(s);validateApexTechniques(s);validateApexWorld(s);
  for(const t of Object.values(s.targets))if(own(t,'martialAccess')){const r=t.martialAccess,l=s.martialLaws?.[r?.law];if(!only(r,['law','proofs','pathways','awake','realm'])||!own(s.martialLaws,r.law)||!ids(r.proofs)||!r.proofs.every(k=>tissues.includes(k))||!ids(r.pathways)||!r.pathways.every(k=>own(l.pathways,k))||typeof r.awake!=='boolean'||r.realm!==undefined&&(!l.mc01||!int(r.realm,1,24)))throw Error('invalid martial access');}
  for(const t of Object.values(s.targets))if(own(t,'martial')){
   const p=t.martial,l=s.martialLaws?.[p?.law];if(!only(p,['law','kind','seconds','cost','dc','vitalCost','effort','subject'])||!own(s.martialLaws,p.law)||!kinds.includes(p.kind)||!int(p.seconds,1)||!int(p.cost)||!int(p.dc,1,1000)||!int(p.vitalCost)||['nativePractice','nativeChallenge','travel','healthCare','social','context','profession','goods','organisation','political','estate','ascension'].some(k=>own(t,k)))throw Error('invalid martial target');
