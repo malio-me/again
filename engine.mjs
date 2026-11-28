@@ -1,3 +1,4 @@
+import {engraveDiscovery} from './soul-architecture.mjs';
 import {retainSoul,disembodiedAction,remoteSoulAction} from './soul-apex.mjs';
 import {soulIntent,validateSoul,prepareSoul,applySoul,prepareSoulAccess,applySoulAccess,soulAfter,soulView} from './soul.mjs';
 import {inheritanceView} from './inheritance.mjs';
@@ -111,6 +112,7 @@ export function resolve(s,q,principal) {
  if(movement)n.actors[q.actorId].location=movement.to;
  const occupation=profession?applyProfession(n,q,profession,success):null;
  const discovery=context?applyContext(n,q,context,success):null;
+ if(soulUse&&discovery?.learned.length){const imprint=engraveDiscovery(n,q.actorId,discovery.learned);if(imprint){soulUse.imprint=imprint;soulUse.suDelta+=imprint.suDelta;}}
  const inventory=goods?applyGoods(n,q,goods,success):null;
  const institution=organisation?applyOrganisation(n,q,organisation):null;
  const political=politics?applyPolitics(n,q,politics):null;
