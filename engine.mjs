@@ -1,3 +1,4 @@
+import {prepareHighUse,shieldPhysical} from './martial-high.mjs';
 import {prepareTechniqueUse,applyTechniqueUse} from './martial-depth.mjs';
 import {martialIntent,validateMartial,prepareMartial,applyMartial,martialView,prepareMartialAccess} from './martial.mjs';
 import {validateImmersion,calendarAllows,reflect,immersionView} from './immersion.mjs';
@@ -80,7 +81,9 @@ export function resolve(s,q,principal) {
  const development=success&&native?(challengeIntent?applyChallenge(n.actors[q.actorId],native,q.targetId,n.revision):applyNative(n.actors[q.actorId],native)):null;
  const cultivation=martial?applyMartial(n,q,martial,success):null;
  const techniqueUse=technique?applyTechniqueUse(n,q,technique):null;
- const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],physical,success):null;
+ const shielding=physical?shieldPhysical(n,q.actorId,t,physical,success):null;
+ const health=care?applyCare(n,q.targetId,care):physical?applyPhysical(n.actors[q.actorId],shielding.plan,success):null;
+ if(health&&shielding?.absorbed)health.qiAbsorbed=shielding.absorbed;
  const interaction=social?applyInteraction(n,q,social):null;
  const movement=travel?{from:a.location,to:travel.to}:null;
  if(movement)n.actors[q.actorId].location=movement.to;
@@ -135,7 +138,7 @@ function planAction(s,q,principal){
  if([t.physical?.onSuccess,t.physical?.onFailure].some(e=>e?.fatal)&&!Object.hasOwn(s.lifecycles??{},q.actorId))return fail('lifecycle-required');
  if(!!t.martial!==martialAction)return fail('unsupported');
  const martial=martialAction?prepareMartial(s,q,t):null;if(martial?.reason)return fail(martial.reason);
- const technique=prepareTechniqueUse(s,q,t);if(technique?.reason)return fail(technique.reason);
+ const technique=prepareTechniqueUse(s,q,t)??prepareHighUse(s,q,t);if(technique?.reason)return fail(technique.reason);
  const martialAccess=prepareMartialAccess(s,t,q.actorId);if(martialAccess?.reason)return fail(martialAccess.reason);
  const kinship=prepareKinship(s,t,q.actorId);if(kinship?.reason)return fail(kinship.reason);
  const access=prepareTreatyAccess(s,t,q.actorId);if(access?.reason)return fail(access.reason);

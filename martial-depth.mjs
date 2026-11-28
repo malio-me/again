@@ -54,4 +54,4 @@ export function prepareTechniqueUse(s,q,t){
  if(!m||m.law!==u.law||!m.depth?.techniques[u.technique]?.proven||!eligible(m,x))return {reason:'technique-capability'};
  if(m.vital<x.vitalCost)return {reason:'vital-force'};return {technique:u.technique,cost:x.vitalCost,modifier:x.modifier};
 }
-export function applyTechniqueUse(s,q,p){s.martial[q.actorId].vital-=p.cost;return {technique:p.technique,vitalDelta:-p.cost,modifier:p.modifier};}
+export function applyTechniqueUse(s,q,p){s.martial[q.actorId].vital-=p.cost;return {...(p.intent?{intent:p.intent}:{technique:p.technique}),vitalDelta:-p.cost,modifier:p.modifier};}

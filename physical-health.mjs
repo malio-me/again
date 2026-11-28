@@ -15,7 +15,7 @@ export function validatePhysical(t){
  if(!record(p)||!optionalTags(p.requires))throw Error('invalid physical action');
  for(const effect of [p.onSuccess,p.onFailure]){
   if(effect===undefined)continue;
-  if(!record(effect)||!uint(effect.damage)||effect.fatal!==undefined&&(typeof effect.fatal!=='boolean'||effect.fatal&&!effect.damage))throw Error('invalid physical damage');
+  if(!record(effect)||!uint(effect.damage)||effect.damageKind!==undefined&&!['kinetic','environment','magical','spiritual','backlash'].includes(effect.damageKind)||effect.fatal!==undefined&&(typeof effect.fatal!=='boolean'||effect.fatal&&!effect.damage))throw Error('invalid physical damage');
   if(effect.injury!==undefined){const i=effect.injury;if(!record(i)||!label(i.site)||!label(i.description))throw Error('invalid physical injury');validateInjuryEffects(i);}
  }
 }
